@@ -1,0 +1,244 @@
+import { randomUUID } from 'node:crypto';
+import { Writable } from 'node:stream';
+import type { Express } from 'express';
+import mongoose from 'mongoose';
+import request from 'supertest';
+import { afterAll, beforeAll, beforeEach, inject } from 'vitest';
+import type { Role } from '@grievance/shared';
+import { createApp, type AppDeps } from '../src/app.js';
+import type { AppConfig } from '../src/config/env.js';
+import { connectDb, disconnectDb, ensureIndexes } from '../src/lib/db.js';
+import { createLogger } from '../src/lib/logger.js';
+import { hashPassword } from '../src/modules/auth/password.js';
+import { MemoryOtpSender } from '../src/modules/auth/otp-sender.js';
+import { UserModel } from '../src/modules/users/user.model.js';
+
+export const ALLOWED_ORIGIN = 'https://portal.test';
+export const STRONG_PASSWORD = 'river-lantern-quietly-42';
+export const STAFF_PASSWORD = 'monsoon-ledger-harbour-77';
+
+export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
+  return {
+    nodeEnv: 'test',
+    port: 0,
+    mongoUri: 'unused-in-tests',
+    jwtAccessSecret: 'test-jwt-secret-0123456789abcdef0123456789',
+    csrfSecret: 'test-csrf-secret-0123456789abcdef012345678',
+    otpSecret: 'test-otp-secret-0123456789abcdef0123456789',
+    hashKeySecret: 'test-hash-secret-0123456789abcdef012345678',
+    corsOrigins: [ALLOWED_ORIGIN],
+    trustProxyHops: 0,
+    devOtpEndpoint: false,
+    logLevel: 'info',
+    ...overrides,
+  };
+}
+
+/** Controllable clock so expiry / lockout tests never sleep. */
+export class TestClock {
+  private current = new Date('2026-12-01T10:00:00.000Z').getTime();
+  now = (): Date => new Date(this.current);
+  advance(ms: number): void {
+    this.current += ms;
+  }
+}
+
+export const MINUTE = 60_000;
+
+/** Captures every log line the app writes. */
+export class LogCapture extends Writable {
+  readonly lines: string[] = [];
+  override _write(chunk: Buffer, _enc: string, done: () => void): void {
+    this.lines.push(...chunk.toString('utf8').split('\n').filter(Boolean));
+    done();
+  }
+  get text(): string {
+    return this.lines.join('\n');
+  }
+}
+
+export interface TestContext {
+  app: Express;
+  deps: AppDeps;
+  clock: TestClock;
+  otp: MemoryOtpSender;
+  logs: LogCapture;
+}
+
+export function buildApp(overrides: Partial<AppConfig> = {}): TestContext {
+  const clock = new TestClock();
+  const otp = new MemoryOtpSender();
+  const logs = new LogCapture();
+  const config = testConfig(overrides);
+  const deps: AppDeps = {
+    config,
+    clock,
+    otpSender: otp,
+    logger: createLogger({ level: config.logLevel, destination: logs }),
+  };
+  return { app: createApp(deps), deps, clock, otp, logs };
+}
+
+/** Per-file database on the shared replica set; wiped before each test. */
+export function useTestDb(): void {
+  beforeAll(async () => {
+    const url = new URL(inject('mongoUri'));
+    url.pathname = `/t_${randomUUID().replaceAll('-', '')}`;
+    await connectDb(url.toString());
+    await ensureIndexes();
+  });
+  beforeEach(async () => {
+    const collections = await mongoose.connection.db!.collections();
+    await Promise.all(collections.map((c) => c.deleteMany({})));
+  });
+  afterAll(async () => {
+    await mongoose.connection.db?.dropDatabase();
+    await disconnectDb();
+  });
+}
+
+interface StoredCookie {
+  value: string;
+  path: string;
+}
+
+export interface ParsedCookie {
+  name: string;
+  value: string;
+  attributes: Record<string, string | true>;
+}
+
+export function parseSetCookie(header: string): ParsedCookie {
+  const [pair = '', ...attrs] = header.split(';').map((p) => p.trim());
+  const eq = pair.indexOf('=');
+  const attributes: Record<string, string | true> = {};
+  for (const attr of attrs) {
+    const i = attr.indexOf('=');
+    if (i === -1) attributes[attr.toLowerCase()] = true;
+    else attributes[attr.slice(0, i).toLowerCase()] = attr.slice(i + 1);
+  }
+  return { name: pair.slice(0, eq), value: pair.slice(eq + 1), attributes };
+}
+
+export function setCookies(res: request.Response): ParsedCookie[] {
+  const raw = res.headers['set-cookie'] as unknown;
+  const list = Array.isArray(raw) ? (raw as string[]) : typeof raw === 'string' ? [raw] : [];
+  return list.map(parseSetCookie);
+}
+
+/**
+ * Minimal browser-like client: keeps a cookie jar (Secure cookies over plain HTTP in tests),
+ * always sends an allowed Origin, and attaches the CSRF token on unsafe methods.
+ */
+export class TestClient {
+  readonly jar = new Map<string, StoredCookie>();
+  csrfToken: string | undefined;
+
+  constructor(private readonly app: Express) {}
+
+  private cookieHeader(path: string): string {
+    return [...this.jar.entries()]
+      .filter(([, c]) => path.startsWith(c.path))
+      .map(([name, c]) => `${name}=${c.value}`)
+      .join('; ');
+  }
+
+  private store(res: request.Response): void {
+    for (const c of setCookies(res)) {
+      const maxAge = c.attributes['max-age'];
+      const expires = c.attributes.expires;
+      const expired =
+        maxAge === '0' || (typeof expires === 'string' && new Date(expires).getTime() <= Date.now());
+      if (expired || c.value === '') this.jar.delete(c.name);
+      else this.jar.set(c.name, { value: c.value, path: String(c.attributes.path ?? '/') });
+    }
+  }
+
+  cookie(name: string): string | undefined {
+    return this.jar.get(name)?.value;
+  }
+
+  async fetchCsrf(): Promise<string> {
+    const res = await this.get('/api/auth/csrf');
+    this.csrfToken = (res.body as { csrfToken: string }).csrfToken;
+    return this.csrfToken;
+  }
+
+  async get(path: string, headers: Record<string, string> = {}): Promise<request.Response> {
+    const req = request(this.app).get(path).set('Origin', ALLOWED_ORIGIN);
+    const cookie = this.cookieHeader(path);
+    if (cookie) req.set('Cookie', cookie);
+    for (const [k, v] of Object.entries(headers)) req.set(k, v);
+    const res = await req;
+    this.store(res);
+    return res;
+  }
+
+  async post(
+    path: string,
+    body?: unknown,
+    opts: { csrf?: boolean; headers?: Record<string, string> } = {},
+  ): Promise<request.Response> {
+    if (opts.csrf !== false && !this.csrfToken) await this.fetchCsrf();
+    const req = request(this.app).post(path).set('Origin', ALLOWED_ORIGIN);
+    const cookie = this.cookieHeader(path);
+    if (cookie) req.set('Cookie', cookie);
+    if (opts.csrf !== false && this.csrfToken) req.set('X-CSRF-Token', this.csrfToken);
+    for (const [k, v] of Object.entries(opts.headers ?? {})) req.set(k, v);
+    const res = await (body === undefined ? req : req.send(body as object));
+    this.store(res);
+    return res;
+  }
+}
+
+let mobileCounter = 0;
+/** Fake but valid Indian mobile numbers (10 digits starting 6-9). */
+export function fakeMobile(): string {
+  mobileCounter += 1;
+  return `98${String(Date.now() % 1e4).padStart(4, '0')}${String(mobileCounter).padStart(4, '0')}`;
+}
+
+export async function createUser(
+  role: Role,
+  overrides: Partial<{
+    mobile: string;
+    password: string;
+    name: string;
+    departmentId: mongoose.Types.ObjectId | null;
+    mobileVerified: boolean;
+    mustChangePassword: boolean;
+  }> = {},
+): Promise<{ id: string; mobile: string; password: string }> {
+  const mobile = overrides.mobile ?? fakeMobile();
+  const password = overrides.password ?? (role === 'CITIZEN' ? STRONG_PASSWORD : STAFF_PASSWORD);
+  const doc = await UserModel.create({
+    role,
+    name: overrides.name ?? `Test ${role.toLowerCase()}`,
+    mobile: `+91${mobile}`,
+    passwordHash: await hashPassword(password),
+    mobileVerified: overrides.mobileVerified ?? true,
+    mustChangePassword: overrides.mustChangePassword ?? false,
+    preferredLanguage: 'en',
+    departmentId:
+      overrides.departmentId === undefined
+        ? role === 'OFFICER'
+          ? new mongoose.Types.ObjectId()
+          : null
+        : overrides.departmentId,
+    consent: role === 'CITIZEN' ? { version: 'v0-draft', acceptedAt: new Date() } : undefined,
+  });
+  return { id: doc._id.toString(), mobile, password };
+}
+
+export async function loginAs(
+  app: Express,
+  role: Role,
+  overrides: Parameters<typeof createUser>[1] = {},
+): Promise<{ client: TestClient; user: Awaited<ReturnType<typeof createUser>> }> {
+  const user = await createUser(role, overrides);
+  const client = new TestClient(app);
+  const res = await client.post('/api/auth/login', { mobile: user.mobile, password: user.password });
+  if (res.status !== 200) throw new Error(`loginAs failed: ${res.status} ${JSON.stringify(res.body)}`);
+  await client.fetchCsrf();
+  return { client, user };
+}

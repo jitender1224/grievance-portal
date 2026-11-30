@@ -12,6 +12,9 @@
 | [verify-feature](verify-feature/SKILL.md) | workflow | Definition-of-done with evidence |
 | [write-a-skill](write-a-skill/SKILL.md) | meta | Author a new skill |
 | [add-feature-slice](add-feature-slice/SKILL.md) | craft | EXAMPLE - clone the reference slice |
+| [scaffold-backend](scaffold-backend/SKILL.md) | craft | Workspaces, app factory, env, DB, security middleware chain |
+| [add-api-module](add-api-module/SKILL.md) | craft | API module layering, Zod edge, authz in queries |
+| [add-test](add-test/SKILL.md) | craft | Vitest + Supertest + in-memory replica set, mandatory security cases |
 
 Add one craft skill per layer you own (API module, UI page, DB migration, auth, infra).
 Pipeline lives only in `knowledge/workflow.md`.

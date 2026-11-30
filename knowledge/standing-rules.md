@@ -51,8 +51,11 @@ Rules A1-C5 are **non-negotiable** for the Citizen Grievance Redressal Portal. A
 - P6. WCAG 2.1 AA: full keyboard operation, visible focus, labelled form controls, error messages tied to fields (`aria-describedby`), 4.5:1 contrast, lang attribute set per language. *(accessibility mandate)*
 - P7. English + Hindi for all UI text, validation messages and emails/SMS; language switch reachable by keyboard. *(citizen reach)*
 
-## Open questions (values not yet fixed - confirm before implementing; do not guess)
-- Access JWT lifetime (proposed 15 min) and refresh lifetime (proposed 7 days).
-- Lockout duration / unlock method after 5 failures (proposed 15 min auto-unlock + admin unlock).
-- OTP expiry and max retries (proposed 5 min, 3 attempts, 30 s resend cooldown).
+## Fixed values (frozen in plan 01, gates P2-P4, P9)
+- Access JWT 15 min; refresh: citizen 7 d sliding / 30 d absolute, officer + admin 1 d sliding / 8 h absolute (A2, A3).
+- Lockout: `MAX_LOGIN_ATTEMPTS` (policy.ts) failures -> 15 min; unlock automatically or via OTP password reset (A4).
+- OTP: 6 digits, 5 min expiry, 3 attempts, 30 s resend cooldown, max 5/hour per mobile and purpose (A5).
+- Passwords: min 12 (citizen) / 15 (staff), max 64, breached-list check, argon2id m=19 MiB t=2 p=1 (A1).
+
+## Open questions (confirm before implementing; do not guess)
 - Audit/complaint data retention period under DPDP.

@@ -44,10 +44,12 @@ Stack and non-negotiable rules: `knowledge/stack.md`, `knowledge/standing-rules.
 
 ## 2. Auto-close policy
 
-- **Config, single source:** `packages/shared/src/config/lifecycle.ts`
+- **Config, single source:** `packages/shared/src/config/policy.ts` (ADR-0003)
   ```ts
   export const MAX_PUSHBACKS = 1;
   export const AUTO_CLOSE_DAYS = 7;
+  export const OVERDUE_DAYS = 7;        // display-only overdue flag, see below
+  export const MAX_LOGIN_ATTEMPTS = 5;  // standing rule A4
   ```
   Typed constants, checked at startup, imported by API and UI. **No env override** (no drift between environments); change = one reviewed line.
 - **Timer:** on every transition to `RESOLVED`, store `resolvedAt` and `autoCloseAt = resolvedAt + AUTO_CLOSE_DAYS * 24h`. Because the deadline is fixed at that moment, a config change affects only complaints resolved afterwards. Each new `RESOLVED` (after a reopen) sets a fresh `autoCloseAt`.
@@ -56,6 +58,9 @@ Stack and non-negotiable rules: `knowledge/stack.md`, `knowledge/standing-rules.
   `findOneAndUpdate({ _id, status: 'RESOLVED', autoCloseAt: { $lte: now } }, { $set: { status: 'CLOSED' }, $inc: { version: 1 } })`
   plus the event insert, in one transaction. If the citizen confirms or pushes back at the same moment, only one update can win. Event: actor `SYSTEM`, reason `AUTO_CLOSED`.
 - **Visibility:** in-app banner "Will auto-close on <date> unless you confirm or push back". SMS/email reminders are deferred (section 7).
+- **Overdue flag (display only):** a complaint is *overdue* when it is not `RESOLVED` within `OVERDUE_DAYS` of entering `ASSIGNED`.
+  It is computed at query time and shown as a badge/filter in officer and admin queues. It triggers **no** notification,
+  escalation or status change (SLA escalation stays deferred, section 7).
 
 ---
 
@@ -176,6 +181,8 @@ The admin dashboard flags `reassignmentCount >= 3` (complaints bounced back and 
 | Native mobile apps / PWA offline mode | Responsive web reaches everyone first | Usage data |
 | Languages beyond English + Hindi | i18n setup supports adding more later | State requirement |
 | Citizen satisfaction ratings / surveys | Confirm/pushback already captures the outcome | Product ask |
+| OTP two-factor login for officers/admins | Needs the real SMS gateway (plan 01, P4) | Gateway chosen |
+| Admin unlock / user-management screens | Needs an admin security log separate from complaint events (plan 01, P3) | Departments / user-management slice |
 
 ---
 

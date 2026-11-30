@@ -1,0 +1,26 @@
+{
+  "name": "grievance-portal",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/shared",
+    "apps/api"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "npm run dev -w apps/api",
+    "build": "npm run build -w packages/shared && npm run build -w apps/api",
+    "typecheck": "npm run typecheck -w packages/shared && npm run typecheck -w apps/api",
+    "lint": "eslint .",
+    "test": "npm run test -w apps/api",
+    "seed:admin": "npm run seed:admin -w apps/api --"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
+  }
+}

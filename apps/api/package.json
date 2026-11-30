@@ -1,0 +1,41 @@
+{
+  "name": "@grievance/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --conditions=source --env-file=.env src/server.ts",
+    "build": "tsc -p tsconfig.build.json && node -e \"require('fs').cpSync('src/modules/auth/data','dist/src/modules/auth/data',{recursive:true})\"",
+    "start": "node dist/src/server.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "seed:admin": "tsx --conditions=source --env-file=.env scripts/seed-admin.ts",
+    "dev:cert": "mkdir -p certs && openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 365 -subj /CN=localhost -addext subjectAltName=DNS:localhost,IP:127.0.0.1 -keyout certs/localhost-key.pem -out certs/localhost.pem"
+  },
+  "dependencies": {
+    "argon2": "0.45.2",
+    "cookie-parser": "1.4.7",
+    "cors": "2.8.6",
+    "csrf-csrf": "4.1.0",
+    "express": "5.3.0",
+    "express-rate-limit": "8.7.5",
+    "helmet": "8.3.0",
+    "jsonwebtoken": "9.0.3",
+    "mongoose": "9.13.1",
+    "pino": "10.4.0",
+    "pino-http": "11.0.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "1.4.10",
+    "@types/cors": "2.8.19",
+    "@types/express": "5.0.6",
+    "@types/jsonwebtoken": "9.0.10",
+    "@types/node": "22.20.7",
+    "@types/supertest": "7.2.1",
+    "mongodb-memory-server": "11.4.0",
+    "supertest": "7.3.2",
+    "tsx": "4.23.15",
+    "vitest": "5.1.2"
+  }
+}
