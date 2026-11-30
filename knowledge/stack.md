@@ -32,6 +32,8 @@ Non-negotiable. Changing anything here needs an ADR in `docs/adr/`.
   - Tests use an in-memory replica set (`mongodb-memory-server`; uses `/usr/bin/mongod` when present)
   - Demo data (local only, never production): `npm run seed -- [--dry-run]` - Meena (citizen), Rakesh (Water officer), Anita (admin)
     + sample grievances; passwords are random and printed once
+  - API docs (development only, plan 05): https://localhost:5173/api/docs (Swagger UI; log in in the web app first for
+    "Try it out") and `/api/docs/openapi.json`. Generated from `app/backend/src/docs/registry.ts` + the shared Zod schemas.
   - Frontend: `npm run dev:web` (https://localhost:5173, `/api` proxied to the backend); `npm run test -w frontend` (Vitest + axe);
     `npm run e2e` (Playwright with the installed Google Chrome, starts its own isolated stack)
 - Pinned tooling: TypeScript 6.0.3 (typescript-eslint does not support 7.x yet), Express 5.3.0, Mongoose 9.13.1, Zod 4.6.7, Vitest 5.1.2,
@@ -44,5 +46,6 @@ Non-negotiable. Changing anything here needs an ADR in `docs/adr/`.
 - [ ] no unrelated files changed
 - [ ] `node scripts/validate-skills.mjs` passes if skills/docs changed
 - [ ] every new/changed endpoint: Zod schema, authn, object/department authz, rate limit - with a negative test (other citizen / other department gets 403/404)
+- [ ] every new/changed endpoint has an entry in `app/backend/src/docs/registry.ts` (enforced by `api-docs.test.ts`: coverage + response contract)
 - [ ] no PII in logs (mobile masked, no passwords/OTPs/tokens); no Aadhaar field anywhere
 - [ ] UI changes: all strings in EN + HI, keyboard-operable, labelled for screen readers (WCAG 2.1 AA)

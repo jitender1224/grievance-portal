@@ -36,6 +36,8 @@ Changes to musts -> edit the knowledge file (single source); lasting why -> new 
 6. **Output** - return explicit response DTOs; never return Mongoose documents (no `passwordHash`, internal keys).
 7. **Errors** - throw `AppError` with a code and an i18n message key; do not build user-facing strings here.
 8. **Tests** - per `knowledge/tdd.md`, via `add-test` (write the failing spec before the service code).
+   **API docs** - add the route to `app/backend/src/docs/registry.ts` (shared request schemas, strict response schema in
+   `docs/schemas.ts`) and exercise it in `api-docs.test.ts`; the coverage test fails otherwise (plan 05).
 9. Close with `review-work` -> `verify-feature`.
 
 ## Rules

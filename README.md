@@ -116,7 +116,14 @@ an Electricity streetlight, an unrouted "Other" complaint for Anita to assign, a
 Other local scripts: `npm run seed:catalog`, `seed:officer`, `seed:admin`, `db:roles`, `verify:events` (hash-chain check),
 `sweep:uploads` (orphaned files). All print the target host first and refuse non-local databases.
 
-## 5. Tests and checks
+## 5. API documentation (development only)
+
+With `npm run dev` and `npm run dev:web` running, open **https://localhost:5173/api/docs** for Swagger UI (the raw spec is
+`/api/docs/openapi.json`). Log in through the web app in the same browser first: "Try it out" then runs as that user, and the
+page adds the CSRF header to POST/PATCH calls by itself. The docs are generated from the same Zod schemas the API validates
+with, a test fails if a route is undocumented, and they are not served in `test` or `production`.
+
+## 6. Tests and checks
 
 Run these inside `app/` (except `validate-skills`, which runs from the repo root).
 
@@ -132,7 +139,7 @@ Run these inside `app/` (except `validate-skills`, which runs from the repo root
 
 The security audit procedure (11 attack scenarios) is the `security-audit` skill; results are in `SECURITY.md`.
 
-## 6. Design assumptions
+## 7. Design assumptions
 
 Decisions are frozen in `DESIGN.md`, ADR-0001 to ADR-0006 and the plans' gate tables. The ones that shape behaviour:
 
@@ -174,7 +181,7 @@ Decisions are frozen in `DESIGN.md`, ADR-0001 to ADR-0006 and the plans' gate ta
 - Production serves the built frontend and the API from one origin; the host must add `frame-ancestors 'none'` and
   `nosniff` headers for the static files (see `SECURITY.md`).
 
-## 7. How this repo is developed
+## 8. How this repo is developed
 
 Changes follow the skills-first workflow in `.claude/` and `knowledge/` (start at `CLAUDE.md`):
 `route-task -> resolve-skills -> plan-feature -> grill-me -> implement -> review-work -> verify-feature`.

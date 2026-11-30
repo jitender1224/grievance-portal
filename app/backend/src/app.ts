@@ -19,6 +19,7 @@ import { complaintRouter } from './modules/complaints/complaint.routes.js';
 import type { OtpSender } from './modules/auth/otp-sender.js';
 import type { StorageAdapter } from './modules/attachments/storage.js';
 import { devRouter } from './routes/dev.js';
+import { docsRouter } from './routes/docs.js';
 import { healthRouter } from './routes/health.js';
 
 export interface AppDeps {
@@ -74,6 +75,10 @@ export function createApp(deps: AppDeps): Express {
   app.use('/api/admin', adminRouter(deps));
   if (deps.config.nodeEnv === 'development' && deps.config.devOtpEndpoint) {
     app.use('/api/dev', devRouter(deps));
+  }
+  // API docs exist only while developing (plan 05 K1): no route, no swagger-ui-dist, in test or production.
+  if (deps.config.nodeEnv === 'development') {
+    app.use('/api/docs', docsRouter());
   }
 
   app.use(notFound);
