@@ -34,6 +34,13 @@ Applies to `frontend/` (ADR-0004). Stack: Vite + React + TypeScript strict, reac
 ## Performance budget (J6)
 - Initial JS <= 120 KB gzipped; role areas are lazy chunks; no UI kit, no icon font; system fonts with Devanagari support.
 
+## Content-Security-Policy (S3, S4)
+- Production builds carry a strict CSP `<meta>` (Vite plugin `productionCsp`): `default-src 'self'`, no `unsafe-inline`/`unsafe-eval`,
+  `object-src 'none'`. Never add inline scripts or `style={}` attributes.
+- `frame-ancestors` cannot be set from a meta tag: the static host must send `Content-Security-Policy: frame-ancestors 'none'`
+  (and `X-Content-Type-Options: nosniff`) as response headers.
+- Post-login redirects accept same-site paths only (`/x`, never `//host`, `/\\host` or absolute URLs).
+
 ## Compliance
 - Sign-up consent checkbox unticked by default, required, with the purpose text and `CONSENT_VERSION` (P1). No Aadhaar anywhere (P3).
 - GIGW footer on every page: Privacy Policy, Terms of Use, Help, Accessibility statement, Contact, Sitemap, Last updated (P5).

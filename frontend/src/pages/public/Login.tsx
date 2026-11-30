@@ -6,6 +6,9 @@ import { Field, FormError } from '../../components/Field';
 import { apiErrorState } from '../../components/forms';
 import { PageTitle } from '../../components/PageTitle';
 
+/** Same-site path only: rejects //host and /\\host (browsers treat the backslash as a slash) and absolute URLs. */
+const safeNext = (next: string | null) => (next && /^\/(?![/\\])/.test(next) ? next : null);
+
 export default function Login() {
   const { t } = useTranslation();
   const { login } = useSession();
@@ -23,7 +26,7 @@ export default function Login() {
     try {
       const user = await login(mobile, password);
       const next = params.get('next');
-      void navigate(user.mustChangePassword ? '/change-password' : next?.startsWith('/') && !next.startsWith('//') ? next : HOME_FOR[user.role]);
+      void navigate(user.mustChangePassword ? '/change-password' : (safeNext(next) ?? HOME_FOR[user.role]));
     } catch (err) {
       setError(apiErrorState(err, t));
     } finally {

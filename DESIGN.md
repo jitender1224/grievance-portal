@@ -192,5 +192,5 @@ The admin dashboard flags `reassignmentCount >= 3` (complaints bounced back and 
 ## Assumptions and open questions
 
 1. **DPDP right to erasure vs append-only history (C4)** - *assumption, awaiting legal confirmation.* No self-service erasure in the first release. Admins handle erasure requests with an audited manual procedure that redacts personal data in `users` (name, mobile, email replaced with tombstones). The event log stays intact because it stores only IDs. Personal data inside complaint free text stays until legal decides the retention period.
-2. Still open in `knowledge/standing-rules.md`: access/refresh token lifetimes, lockout duration and unlock method, OTP expiry and retries, data retention period.
+2. Token lifetimes, lockout duration/unlock and OTP expiry/retries were frozen in plan 01 (see "Fixed values" in `knowledge/standing-rules.md`); the data retention period is still open.
 3. Local dev requires MongoDB running as a single-node replica set (needed for transactions).

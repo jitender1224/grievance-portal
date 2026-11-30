@@ -5,6 +5,9 @@ import type { ComplaintService } from './complaint.service.js';
 /** Already validated by validateParams(referenceIdParamsSchema). */
 const ref = (params: Request['params']) => String(params.referenceId);
 
+/** RFC 5987 value: encodeURIComponent leaves ' ( ) * unescaped, and ' delimits the charset in filename*. */
+const rfc5987 = (name: string) => encodeURIComponent(name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+
 /** Thin HTTP mapping only (add-api-module step 3): request -> service -> response. */
 export function complaintController(service: ComplaintService) {
   const noStore = (res: Parameters<RequestHandler>[1]) => res.setHeader('Cache-Control', 'private, no-store');
@@ -54,7 +57,7 @@ export function complaintController(service: ComplaintService) {
       const headers: Record<string, string> = {
         'Content-Type': attachment.detectedMime,
         'Content-Length': String(attachment.size),
-        'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(attachment.originalName)}`,
+        'Content-Disposition': `attachment; filename*=UTF-8''${rfc5987(attachment.originalName)}`,
         'X-Content-Type-Options': 'nosniff',
         'Cache-Control': 'private, no-store',
         'Content-Security-Policy': 'sandbox',

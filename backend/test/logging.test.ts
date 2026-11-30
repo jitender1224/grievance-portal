@@ -1,7 +1,7 @@
 import { CONSENT_VERSION } from '@grievance/shared';
 import { describe, expect, it } from 'vitest';
 import { createLogger } from '../src/lib/logger.js';
-import { maskMobile, maskMobilesInText } from '../src/lib/mask.js';
+import { maskDeep, maskMobile, maskMobilesInText } from '../src/lib/mask.js';
 import { LogCapture, STRONG_PASSWORD, TestClient, buildApp, useTestDb } from './helpers.js';
 
 useTestDb();
@@ -15,6 +15,22 @@ function expectNoRawMobile(text: string) {
 }
 
 describe('mobile masking in server logs (P4)', () => {
+  it('masks plain data only: binary is summarised, class instances (raw req/res) are left to serializers - no deep walk (DoS)', () => {
+    const big = Buffer.alloc(5 * 1024 * 1024);
+    class RawRequest {
+      socket = { secret: 'not walked' };
+    }
+    const raw = new RawRequest();
+    const t = performance.now();
+    const out = maskDeep({ file: { buffer: big }, bytes: new Uint8Array(3), req: raw, note: 'call 9876543210', nested: [{ m: '+919876543210' }] }) as Record<string, unknown>;
+    expect(performance.now() - t).toBeLessThan(50);
+    expect((out.file as { buffer: unknown }).buffer).toBe('[binary 5242880 bytes]');
+    expect(out.bytes).toBe('[binary 3 bytes]');
+    expect(out.req).toBe(raw); // untouched; pino-http's req serializer keeps only id, method and the masked url
+    expect(out.note).toBe('call XXXXXX3210');
+    expect(out.nested).toEqual([{ m: 'XXXXXX3210' }]);
+  });
+
   it('masks mobiles in every common format', () => {
     expect(maskMobile(`+91${MOBILE}`)).toBe('XXXXXX3210');
     for (const raw of [MOBILE, `+91${MOBILE}`, `+91 ${MOBILE}`, `91-${MOBILE}`, `0${MOBILE}`, `%2B91${MOBILE}`]) {

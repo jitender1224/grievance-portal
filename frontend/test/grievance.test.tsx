@@ -12,7 +12,8 @@ describe('citizen: file a grievance', () => {
     await user.click(screen.getByRole('button', { name: 'Submit grievance' }));
     const category = screen.getByLabelText(/Category/);
     await waitFor(() => expect(category.getAttribute('aria-invalid')).toBe('true'));
-    expect(document.activeElement).toBe(category);
+    // Focus moves in an effect after the error render, so wait for it rather than reading it in the same tick.
+    await waitFor(() => expect(document.activeElement).toBe(category));
     const title = screen.getByLabelText(/^Title/);
     const errId = title.getAttribute('aria-describedby')!.split(' ').find((id) => id.endsWith('-error'))!;
     expect(document.getElementById(errId)?.textContent).toMatch(/Enter/);

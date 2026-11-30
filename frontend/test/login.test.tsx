@@ -17,6 +17,16 @@ describe('login', () => {
     await expectNoA11yViolations(container);
   });
 
+  it.each(['//evil.example/x', '/\\evil.example/x', 'https://evil.example/x'])('never follows an off-site ?next= (%s)', async (next) => {
+    mockApi({ 'POST /api/auth/login': () => ({ body: { user: USERS.meena } }), 'GET /api/complaints': () => ({ body: { items: [], nextCursor: null } }) });
+    renderAt(`/login?next=${encodeURIComponent(next)}`);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(/Mobile number/), '9000001001');
+    await user.type(screen.getByLabelText(/^Password/), 'river-lantern-quietly-42');
+    await user.click(screen.getByRole('button', { name: 'Log in' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'My grievances' })).toBeTruthy();
+  });
+
   it('sends the officer to the department queue, and the new page title takes focus', async () => {
     mockApi({
       'POST /api/auth/login': () => ({ body: { user: USERS.rakesh } }),

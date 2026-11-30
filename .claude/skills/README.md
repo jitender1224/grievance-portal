@@ -17,6 +17,7 @@
 | [add-test](add-test/SKILL.md) | craft | Vitest + Supertest + in-memory replica set, mandatory security cases |
 | [scaffold-frontend](scaffold-frontend/SKILL.md) | craft | Vite + React workspace, shell, API client, i18n, lint/test toolchain |
 | [add-ui-page](add-ui-page/SKILL.md) | craft | Accessible, translated, role-guarded page or component |
+| [security-audit](security-audit/SKILL.md) | craft | 11 attack vectors verified with evidence; FAIL -> fix-feature, GAP -> add-test |
 
 Add one craft skill per layer you own (API module, UI page, DB migration, auth, infra).
 Pipeline lives only in `knowledge/workflow.md`.

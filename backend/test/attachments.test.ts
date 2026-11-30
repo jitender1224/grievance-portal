@@ -103,10 +103,12 @@ describe('attachment on creation (DESIGN.md section 5, plan 03 H2-H5)', () => {
     await nothingStored(s);
   });
 
-  it('allows exactly 5 MB', async () => {
+  it('allows exactly 5 MB, and handles it quickly (no per-request work that scales with the body, e.g. log masking)', async () => {
     const s = await setup();
     const max = Buffer.concat([PDF, Buffer.alloc(5 * MB - PDF.length, 0x20)]);
+    const t = performance.now();
     expect((await fileWith(s, max, 'max.pdf')).status).toBe(201);
+    expect(performance.now() - t).toBeLessThan(5000); // was ~13 s when the log formatter deep-walked req.file.buffer
   });
 
   it('allows one file only, under the field name "attachment"', async () => {
@@ -195,6 +197,14 @@ describe('GET /api/complaints/:referenceId/attachments/:attachmentId (F4, H6)', 
     expect(res.headers['x-content-type-options']).toBe('nosniff');
     expect(res.headers['cache-control']).toBe('private, no-store');
     expect(res.headers['content-security-policy']).toBe('sandbox');
+  });
+
+  it("encodes the download name per RFC 5987, so quotes and parentheses cannot break the header", async () => {
+    const s = await setup();
+    const res = await fileWith(s, PDF, "it's (final) *copy*.pdf");
+    const att = (await AttachmentModel.findOne().lean())!;
+    const dl = await s.citizen.client.get(`/api/complaints/${res.body.referenceId}/attachments/${att._id.toString()}`);
+    expect(dl.headers['content-disposition']).toBe("attachment; filename*=UTF-8''it%27s%20%28final%29%20%2Acopy%2A.pdf");
   });
 
   it('serves a PDF/HTML polyglot only as a sandboxed PDF download, never as HTML', async () => {
