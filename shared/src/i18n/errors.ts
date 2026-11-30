@@ -22,6 +22,8 @@ export const ERROR_CODES = [
   'CONFLICT',
   'PUSHBACK_LIMIT_REACHED',
   'PUSHBACK_WINDOW_CLOSED',
+  'UNSUPPORTED_FILE_TYPE',
+  'OFFICER_HAS_OPEN_WORK',
   'INTERNAL_ERROR',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -50,6 +52,8 @@ export const ERROR_MESSAGES: Record<Language, Record<ErrorCode, string>> = {
     CONFLICT: 'This complaint was just updated by someone else. Please reload and try again.',
     PUSHBACK_LIMIT_REACHED: 'You have already reopened this complaint once. You can confirm it or let it close automatically.',
     PUSHBACK_WINDOW_CLOSED: 'The time to reopen this complaint has passed.',
+    UNSUPPORTED_FILE_TYPE: 'Only PDF, JPEG and PNG files can be attached. The file content must match its type.',
+    OFFICER_HAS_OPEN_WORK: 'This officer still has complaints in progress. Reassign them before changing the officer.',
     INTERNAL_ERROR: 'Something went wrong. Please try again later.',
   },
   hi: {
@@ -75,6 +79,8 @@ export const ERROR_MESSAGES: Record<Language, Record<ErrorCode, string>> = {
     CONFLICT: 'यह शिकायत अभी किसी और ने अपडेट की है। कृपया पेज दोबारा लोड करके फिर से प्रयास करें।',
     PUSHBACK_LIMIT_REACHED: 'आप यह शिकायत एक बार पहले ही दोबारा खोल चुके हैं। आप इसकी पुष्टि कर सकते हैं या इसे अपने आप बंद होने दे सकते हैं।',
     PUSHBACK_WINDOW_CLOSED: 'इस शिकायत को दोबारा खोलने की समय-सीमा समाप्त हो गई है।',
+    UNSUPPORTED_FILE_TYPE: 'केवल PDF, JPEG और PNG फ़ाइलें संलग्न की जा सकती हैं। फ़ाइल की सामग्री उसके प्रकार से मेल खानी चाहिए।',
+    OFFICER_HAS_OPEN_WORK: 'इस अधिकारी के पास अभी प्रगति में शिकायतें हैं। अधिकारी को बदलने से पहले उन्हें पुनः सौंपें।',
     INTERNAL_ERROR: 'कुछ गलत हो गया। कृपया बाद में फिर से प्रयास करें।',
   },
 };

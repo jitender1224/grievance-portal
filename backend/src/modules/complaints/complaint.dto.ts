@@ -2,6 +2,7 @@ import {
   OVERDUE_DAYS,
   OVERDUE_STATUSES,
   type ActorRole,
+  type AttachmentDto,
   type ComplaintDto,
   type ComplaintEventDto,
   type ComplaintListItemDto,
@@ -9,6 +10,7 @@ import {
   type EventType,
   type Role,
 } from '@grievance/shared';
+import type { AttachmentDoc } from '../attachments/attachment.model.js';
 import type { ComplaintEventDoc } from '../complaint-events/complaint-event.model.js';
 import type { ComplaintDoc } from './complaint.model.js';
 
@@ -36,13 +38,18 @@ export function toListItemDto(c: ComplaintDoc, now: Date): ComplaintListItemDto 
     title: c.title,
     departmentId: c.departmentId ? c.departmentId.toString() : null,
     isOverdue: isOverdue(c, now),
+    attachmentCount: c.attachmentIds.length,
     createdAt: c.createdAt.toISOString(),
     updatedAt: c.updatedAt.toISOString(),
   };
 }
 
 /** Citizens never see officer ids (G17). */
-export function toComplaintDto(c: ComplaintDoc, now: Date, viewer: Role): ComplaintDto {
+export function toAttachmentDto(a: AttachmentDoc): AttachmentDto {
+  return { id: a._id.toString(), originalName: a.originalName, mime: a.detectedMime, size: a.size };
+}
+
+export function toComplaintDto(c: ComplaintDoc, now: Date, viewer: Role, attachments: AttachmentDoc[] = []): ComplaintDto {
   return {
     ...toListItemDto(c, now),
     description: c.description,
@@ -51,6 +58,7 @@ export function toComplaintDto(c: ComplaintDoc, now: Date, viewer: Role): Compla
     pushbackCount: c.pushbackCount,
     resolvedAt: iso(c.resolvedAt),
     autoCloseAt: iso(c.autoCloseAt),
+    attachments: attachments.map(toAttachmentDto),
   };
 }
 
@@ -66,6 +74,8 @@ export function toEventDto(e: ComplaintEventDoc, notes: Map<string, string>, vie
     reasonCode: e.reasonCode ?? null,
     note: e.noteId ? (notes.get(e.noteId.toHexString()) ?? null) : null,
     departmentId: e.metadata?.departmentId ? e.metadata.departmentId.toString() : null,
+    fromDepartmentId: e.metadata?.fromDepartmentId ? e.metadata.fromDepartmentId.toString() : null,
+    attachmentId: e.metadata?.attachmentId ? e.metadata.attachmentId.toString() : null,
     createdAt: e.createdAt.toISOString(),
   };
 }

@@ -19,7 +19,14 @@ const eventSchema = new Schema(
     noteId: { type: Schema.Types.ObjectId, default: null, immutable: true },
     noteSha256: { type: String, default: null, immutable: true },
     metadata: {
-      type: new Schema({ departmentId: { type: Schema.Types.ObjectId, default: null } }, { _id: false }),
+      type: new Schema(
+        {
+          departmentId: { type: Schema.Types.ObjectId, default: undefined },
+          fromDepartmentId: { type: Schema.Types.ObjectId, default: undefined },
+          attachmentId: { type: Schema.Types.ObjectId, default: undefined },
+        },
+        { _id: false },
+      ),
       default: null,
       immutable: true,
     },
@@ -31,6 +38,7 @@ const eventSchema = new Schema(
 );
 
 eventSchema.index({ complaintId: 1, seq: 1 }, { unique: true });
+eventSchema.index({ createdAt: -1, _id: -1 });
 makeAppendOnly(eventSchema, 'complaint_events');
 
 export type ComplaintEventDoc = InferSchemaType<typeof eventSchema> & { _id: mongoose.Types.ObjectId };

@@ -20,7 +20,10 @@ export interface ComplaintListFilter {
   limit: number;
 }
 
-export type NewComplaint = Omit<ComplaintDoc, '_id' | 'version' | 'reassignmentCount' | 'attachmentIds'>;
+export type NewComplaint = Omit<ComplaintDoc, '_id' | 'version' | 'reassignmentCount' | 'attachmentIds'> & {
+  _id?: mongoose.Types.ObjectId;
+  attachmentIds?: mongoose.Types.ObjectId[];
+};
 
 function scoped(scope: ComplaintScope): Record<string, unknown> {
   const filter: Record<string, unknown> = {};
@@ -91,6 +94,33 @@ export const complaintRepository = {
     )
       .lean<ComplaintDoc>()
       .exec();
+  },
+
+  findReferenceIds(ids: mongoose.Types.ObjectId[]): Promise<{ _id: mongoose.Types.ObjectId; referenceId: string }[]> {
+    if (ids.length === 0) return Promise.resolve([]);
+    return ComplaintModel.find({ _id: trusted({ $in: ids }) }, { referenceId: 1 }).lean<{ _id: mongoose.Types.ObjectId; referenceId: string }[]>().exec();
+  },
+
+  findIdByReference(referenceId: string): Promise<{ _id: mongoose.Types.ObjectId } | null> {
+    return ComplaintModel.findOne({ referenceId }, { _id: 1 }).lean<{ _id: mongoose.Types.ObjectId }>().exec();
+  },
+
+  /** Projection for aggregate metrics: no text, no people (ADR-0006). */
+  findForMetrics(window: { from: Date; to: Date; departmentId?: string }) {
+    return ComplaintModel.find(
+      {
+        createdAt: trusted({ $gte: window.from, $lte: window.to }),
+        ...(window.departmentId ? { departmentId: new mongoose.Types.ObjectId(window.departmentId) } : {}),
+      },
+      { departmentId: 1, status: 1, overdueClockAt: 1, pushbackCount: 1 },
+    )
+      .lean<Pick<ComplaintDoc, '_id' | 'departmentId' | 'status' | 'overdueClockAt' | 'pushbackCount'>[]>()
+      .exec();
+  },
+
+  /** Does this officer still hold IN_PROGRESS work? (plan 03 H9) */
+  async hasOpenWork(officerId: mongoose.Types.ObjectId): Promise<boolean> {
+    return (await ComplaintModel.exists({ assignedOfficerId: officerId, status: 'IN_PROGRESS' })) !== null;
   },
 
   findDueForAutoClose(now: Date, limit: number): Promise<{ _id: mongoose.Types.ObjectId; version: number }[]> {

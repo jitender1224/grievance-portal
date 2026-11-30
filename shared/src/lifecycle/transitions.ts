@@ -27,6 +27,10 @@ export const TRANSITIONS: readonly Transition[] = [
   { action: 'reject', from: 'ASSIGNED', to: 'REJECTED', actor: 'OFFICER' },
   { action: 'reject', from: 'IN_PROGRESS', to: 'REJECTED', actor: 'OFFICER' },
   { action: 'assign', from: 'SUBMITTED', to: 'ASSIGNED', actor: 'ADMIN' },
+  // Admin reassignment from any non-terminal stage (DESIGN.md section 6, plan 03 H10).
+  ...(['SUBMITTED', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'REOPENED'] as const).map(
+    (from): Transition => ({ action: 'reassign', from, to: 'ASSIGNED', actor: 'ADMIN' }),
+  ),
 ];
 
 export function findTransition(action: LifecycleAction, from: ComplaintStatus, actor: ActorRole): Transition | undefined {

@@ -80,6 +80,7 @@ All input validated by strict Zod schemas (S1). Mongoose `strictQuery` + `saniti
 | `refresh_tokens` | `userId`, `familyId`, `tokenHash`, `revokedAt?`, `expiresAt` | TTL index; family revocation on reuse (A3) |
 | `otps` | `userId`, `purpose`, `codeHash`, `attempts`, `expiresAt` | TTL index (A5) |
 | `counters` | `_id` (e.g. `complaint-2026`), `seq` | Reference IDs (section 4) |
+| `admin_events` | `seq`, `action`, `actorId`, `targetType`, `targetId`, `changes`, `createdAt`, `prevHash`, `hash` | **Append-only** admin security log, one global hash chain; non-personal values only (ADR-0006) |
 
 Event `type` values: `CREATED`, `STATUS_CHANGED`, `PUSHBACK`, `REASSIGNED`, `TRANSFER_REQUESTED`, `COMMENT`, `ATTACHMENT_ADDED`.
 
@@ -114,6 +115,7 @@ MongoDB must therefore run as a **replica set in every environment** (single-nod
 
 - **Limits:** max **5 MB** per file, max **3 files** per upload action. Allow-list: **PDF, JPEG, PNG**, detected from magic bytes with `file-type` (F1); a mismatch is rejected.
 - **Who can upload:** citizen on submission and on pushback; officer on resolution (evidence). Attachments are **immutable and never deleted**.
+  Slice 3 implements one file on submission only (ADR-0006); the rest follows on the same routes.
 - **Storage:** `StorageAdapter` interface (`put`, `getStream`; no delete). First implementation: local disk at `UPLOAD_DIR`, outside the repo and any static folder; path `ab/cd/<uuidv4>`; file mode `0600`. S3/MinIO can be added later behind the same interface.
 
 ### Upload flow
@@ -178,12 +180,12 @@ The admin dashboard flags `reassignmentCount >= 3` (complaints bounced back and 
 | Admin screen for the category -> department map | A seeded migration is audited and simple | Mapping changes more than monthly |
 | Public status lookup by reference ID without login | Would bypass C1 and enable enumeration | Only with OTP to the owner's mobile |
 | AI / keyword auto-categorization | Deterministic routing can be audited; misrouting is a fairness risk | After real data exists |
-| Analytics dashboards, reports, bulk export | Not a core grievance path; widens PII exposure | After DPDP review |
+| Analytics dashboards with personal data, reports, bulk export (aggregate turnaround metrics are in scope, ADR-0006) | Not a core grievance path; widens PII exposure | After DPDP review |
 | Native mobile apps / PWA offline mode | Responsive web reaches everyone first | Usage data |
 | Languages beyond English + Hindi | i18n setup supports adding more later | State requirement |
 | Citizen satisfaction ratings / surveys | Confirm/pushback already captures the outcome | Product ask |
 | OTP two-factor login for officers/admins | Needs the real SMS gateway (plan 01, P4) | Gateway chosen |
-| Admin unlock / user-management screens | Needs an admin security log separate from complaint events (plan 01, P3) | Departments / user-management slice |
+| Admin unlock (officer create/move/deactivate is in scope via `admin_events`, ADR-0006) | Needs an admin security log separate from complaint events (plan 01, P3) | User-management UI slice |
 
 ---
 

@@ -174,6 +174,7 @@ describe('platform: config (fail fast)', () => {
     OTP_SECRET: 'c'.repeat(32),
     HASH_KEY_SECRET: 'd'.repeat(32),
     CORS_ORIGINS: 'https://portal.example.gov.in',
+    UPLOAD_DIR: '/var/lib/grievance/uploads',
   };
 
   it('loads a valid environment', () => {
@@ -184,6 +185,18 @@ describe('platform: config (fail fast)', () => {
 
   it('refuses DEV_OTP_ENDPOINT in production', () => {
     expect(() => loadConfig({ ...base, DEV_OTP_ENDPOINT: 'true' })).toThrow(/DEV_OTP_ENDPOINT/);
+  });
+
+  it('requires an absolute UPLOAD_DIR outside the repo and any public/static folder (F3, plan 03 H5)', () => {
+    expect(loadConfig(base).uploadDir).toBe('/var/lib/grievance/uploads');
+    const missing: Record<string, string> = { ...base };
+    delete missing.UPLOAD_DIR;
+    expect(() => loadConfig(missing)).toThrow(/UPLOAD_DIR/);
+    expect(() => loadConfig({ ...base, UPLOAD_DIR: 'uploads' })).toThrow(/UPLOAD_DIR/);
+    expect(() => loadConfig({ ...base, UPLOAD_DIR: '/srv/www/public/uploads' })).toThrow(/UPLOAD_DIR/);
+    expect(() => loadConfig({ ...base, UPLOAD_DIR: '/srv/app/static' })).toThrow(/UPLOAD_DIR/);
+    const repoUploads = new URL('../uploads', import.meta.url).pathname;
+    expect(() => loadConfig({ ...base, UPLOAD_DIR: repoUploads })).toThrow(/UPLOAD_DIR/);
   });
 
   it('refuses short secrets and a wildcard CORS origin', () => {

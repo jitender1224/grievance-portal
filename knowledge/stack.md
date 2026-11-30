@@ -24,7 +24,8 @@ Non-negotiable. Changing anything here needs an ADR in `docs/adr/`.
   - First admin (local only): `npm run seed:admin -- --mobile <n> --name "<name>" [--dry-run]`
   - Category -> department map (local only, idempotent): `npm run seed:catalog -- [--file <json>] [--dry-run]`
   - Officer (local only): `npm run seed:officer -- --mobile <n> --name "<name>" --department <CODE> [--dry-run]`
-  - Append-only DB role (local only): `npm run db:roles -- [--dry-run]`; hash-chain check (read-only): `npm run verify:events -- [--ref <id>]`
+  - Append-only DB role (local only): `npm run db:roles -- [--dry-run]`; hash-chain check (read-only, complaint + admin chains): `npm run verify:events -- [--ref <id>]`
+  - Orphaned upload files (local only): `npm run sweep:uploads -- [--dry-run] [--older-than-hours 24]`; uploads live in `UPLOAD_DIR` (absolute, outside the repo)
   - Tests use an in-memory replica set (`mongodb-memory-server`; uses `/usr/bin/mongod` when present)
 - Pinned tooling: TypeScript 6.0.3 (typescript-eslint does not support 7.x yet), Express 5.3.0, Mongoose 9.13.1, Zod 4.6.7, Vitest 5.1.2.
 

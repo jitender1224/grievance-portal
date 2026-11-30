@@ -16,6 +16,8 @@ export interface AppendEventInput {
   reasonCode?: EventReasonCode | null;
   note?: { id: mongoose.Types.ObjectId; sha256: string } | null;
   departmentId?: mongoose.Types.ObjectId | null;
+  fromDepartmentId?: mongoose.Types.ObjectId | null;
+  attachmentId?: mongoose.Types.ObjectId | null;
   createdAt: Date;
 }
 
@@ -41,7 +43,14 @@ export const complaintEventRepository = {
       reasonCode: input.reasonCode ?? null,
       noteId: input.note?.id ?? null,
       noteSha256: input.note?.sha256 ?? null,
-      metadata: input.departmentId ? { departmentId: input.departmentId } : null,
+      metadata:
+        input.departmentId || input.fromDepartmentId || input.attachmentId
+          ? {
+              ...(input.departmentId ? { departmentId: input.departmentId } : {}),
+              ...(input.fromDepartmentId ? { fromDepartmentId: input.fromDepartmentId } : {}),
+              ...(input.attachmentId ? { attachmentId: input.attachmentId } : {}),
+            }
+          : null,
       createdAt: input.createdAt,
       prevHash: last?.hash ?? GENESIS_HASH,
     };
@@ -60,6 +69,41 @@ export const complaintEventRepository = {
 
   findByComplaint(complaintId: mongoose.Types.ObjectId): Promise<ComplaintEventDoc[]> {
     return ComplaintEventModel.find({ complaintId }).sort({ seq: 1 }).lean<ComplaintEventDoc[]>().exec();
+  },
+
+  /** Audit trail page (plan 03 H12), newest first. */
+  findPage(filter: {
+    from?: Date;
+    to?: Date;
+    actorId?: string;
+    type?: string;
+    complaintId?: mongoose.Types.ObjectId;
+    before?: { createdAt: Date; id: mongoose.Types.ObjectId };
+    limit: number;
+  }): Promise<ComplaintEventDoc[]> {
+    const and: Record<string, unknown>[] = [];
+    if (filter.from) and.push({ createdAt: trusted({ $gte: filter.from }) });
+    if (filter.to) and.push({ createdAt: trusted({ $lte: filter.to }) });
+    if (filter.actorId) and.push({ actorId: new mongoose.Types.ObjectId(filter.actorId) });
+    if (filter.type) and.push({ type: filter.type });
+    if (filter.complaintId) and.push({ complaintId: filter.complaintId });
+    if (filter.before) {
+      and.push({ $or: [{ createdAt: trusted({ $lt: filter.before.createdAt }) }, { createdAt: filter.before.createdAt, _id: trusted({ $lt: filter.before.id }) }] });
+    }
+    return ComplaintEventModel.find(and.length ? { $and: and } : {})
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(filter.limit)
+      .lean<ComplaintEventDoc[]>()
+      .exec();
+  },
+
+  /** Lifecycle events of many complaints, for aggregate metrics (ADR-0006). */
+  findForComplaints(complaintIds: mongoose.Types.ObjectId[]): Promise<ComplaintEventDoc[]> {
+    if (complaintIds.length === 0) return Promise.resolve([]);
+    return ComplaintEventModel.find({ complaintId: trusted({ $in: complaintIds }) }, { complaintId: 1, seq: 1, type: 1, toStatus: 1, createdAt: 1 })
+      .sort({ complaintId: 1, seq: 1 })
+      .lean<ComplaintEventDoc[]>()
+      .exec();
   },
 
   findNotesByIds(ids: mongoose.Types.ObjectId[]): Promise<ComplaintNoteDoc[]> {

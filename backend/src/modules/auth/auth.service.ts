@@ -99,6 +99,13 @@ export function createAuthService(deps: AppDeps) {
         throw Errors.invalidCredentials();
       }
 
+      if (user.disabledAt) {
+        // Same answer and timing as a wrong password: never reveal that the account exists (A4, plan 03 H9).
+        await verifyDummy(input.password);
+        log.info({ event: 'login_blocked', reason: 'disabled', mobile: masked, ip }, 'login blocked: account disabled');
+        throw Errors.invalidCredentials();
+      }
+
       const t = now();
       if (user.lockedUntil && user.lockedUntil <= t) await userRepository.clearExpiredLock(user._id, t);
       const attempt = await userRepository.reserveLoginAttempt(user._id);

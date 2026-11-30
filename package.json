@@ -19,7 +19,8 @@
     "seed:catalog": "npm run seed:catalog -w backend --",
     "seed:officer": "npm run seed:officer -w backend --",
     "db:roles": "npm run db:roles -w backend --",
-    "verify:events": "npm run verify:events -w backend --"
+    "verify:events": "npm run verify:events -w backend --",
+    "sweep:uploads": "npm run sweep:uploads -w backend --"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

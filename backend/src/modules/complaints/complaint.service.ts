@@ -21,6 +21,9 @@ import { Errors } from '../../lib/errors.js';
 import { inTransaction } from '../../lib/transaction.js';
 import type { AuthContext } from '../auth/token.service.js';
 import { scopeFilter } from '../../middleware/auth.js';
+import { attachmentRepository } from '../attachments/attachment.repository.js';
+import type { AttachmentDoc } from '../attachments/attachment.model.js';
+import { inspectUpload, type InspectedFile } from '../attachments/file-inspect.js';
 import { createCatalogService } from '../catalog/catalog.service.js';
 import { complaintEventRepository } from '../complaint-events/complaint-event.repository.js';
 import { overdueBefore, toComplaintDto, toEventDto, toListItemDto } from './complaint.dto.js';
@@ -31,7 +34,13 @@ import { nextReferenceId } from './reference-id.service.js';
 const DAY_MS = 24 * 3_600_000;
 const AUTO_CLOSE_BATCH = 200;
 
-type ActorAction = Exclude<ComplaintAction, 'assign'>;
+type ActorAction = Exclude<ComplaintAction, 'assign' | 'reassign'>;
+
+/** Raw upload from the multipart parser (plan 03 H3). */
+export interface UploadedFile {
+  buffer: Buffer;
+  originalname: string;
+}
 
 interface Cursor {
   createdAt: Date;
@@ -71,6 +80,10 @@ export function createComplaintService(deps: AppDeps) {
     return complaint;
   }
 
+  async function dto(c: ComplaintDoc, at: Date, viewer: AuthContext['role']): Promise<ComplaintDto> {
+    return toComplaintDto(c, at, viewer, await attachmentRepository.findByIds(c.attachmentIds));
+  }
+
   /** Shared write path for every non-system transition. */
   async function commit(args: {
     complaint: ComplaintDoc;
@@ -84,6 +97,7 @@ export function createComplaintService(deps: AppDeps) {
     note?: string;
     reasonCode?: EventReasonCode | null;
     departmentId?: mongoose.Types.ObjectId | null;
+    fromDepartmentId?: mongoose.Types.ObjectId | null;
     at: Date;
   }): Promise<ComplaintDoc | null> {
     const { complaint: c, at } = args;
@@ -109,6 +123,7 @@ export function createComplaintService(deps: AppDeps) {
           reasonCode: args.reasonCode ?? null,
           note,
           departmentId: args.departmentId ?? null,
+          fromDepartmentId: args.fromDepartmentId ?? null,
           createdAt: at,
         },
         session,
@@ -118,8 +133,18 @@ export function createComplaintService(deps: AppDeps) {
   }
 
   return {
-    async create(auth: AuthContext, input: CreateComplaintInput): Promise<{ referenceId: string; status: ComplaintStatus; createdAt: string }> {
+    async create(
+      auth: AuthContext,
+      input: CreateComplaintInput,
+      upload?: UploadedFile,
+    ): Promise<{ referenceId: string; status: ComplaintStatus; createdAt: string }> {
       const routing = await catalog.route(input.categoryCode);
+      // Inspect and store the file before anything else is written (F1-F3). If the DB transaction later fails, the file
+      // is an orphan with no record: unreachable, and removed by `sweep:uploads`.
+      const file: InspectedFile | null = upload ? await inspectUpload(upload.buffer, upload.originalname) : null;
+      const storageKey = file ? await deps.storage.put(file.data) : null;
+      const complaintId = new mongoose.Types.ObjectId();
+      const attachmentId = file ? new mongoose.Types.ObjectId() : null;
       // Counter outside the transaction (DESIGN.md section 4): a failed insert leaves a gap, never a duplicate.
       const referenceId = await nextReferenceId(deps.clock);
       const at = now();
@@ -128,6 +153,8 @@ export function createComplaintService(deps: AppDeps) {
       const created = await inTransaction(async (session) => {
         const complaint = await complaintRepository.create(
           {
+            _id: complaintId,
+            attachmentIds: attachmentId ? [attachmentId] : [],
             referenceId,
             citizenId,
             departmentId: routing.departmentId,
@@ -150,6 +177,26 @@ export function createComplaintService(deps: AppDeps) {
           { complaintId: complaint._id, type: 'CREATED', fromStatus: null, toStatus: 'SUBMITTED', actorId: citizenId, actorRole: 'CITIZEN', createdAt: at },
           session,
         );
+        if (file && attachmentId && storageKey) {
+          await attachmentRepository.insert(
+            {
+              _id: attachmentId,
+              complaintId,
+              uploaderId: citizenId,
+              storageKey,
+              detectedMime: file.mime,
+              size: file.size,
+              sha256: file.sha256,
+              originalName: file.originalName,
+              createdAt: at,
+            },
+            session,
+          );
+          await complaintEventRepository.append(
+            { complaintId, type: 'ATTACHMENT_ADDED', fromStatus: null, toStatus: null, actorId: citizenId, actorRole: 'CITIZEN', attachmentId, createdAt: at },
+            session,
+          );
+        }
         if (routed) {
           if (!findTransition('route', 'SUBMITTED', 'SYSTEM')) throw new Error('routing transition missing from table');
           await complaintEventRepository.append(
@@ -169,12 +216,12 @@ export function createComplaintService(deps: AppDeps) {
         return complaint;
       });
       // Reference id only - never complaint text (P4, G16).
-      log.info({ event: 'complaint_created', referenceId, routed }, 'complaint created');
+      log.info({ event: 'complaint_created', referenceId, routed, attachment: file ? file.mime : null }, 'complaint created');
       return { referenceId, status: created.status as ComplaintStatus, createdAt: created.createdAt.toISOString() };
     },
 
     async get(auth: AuthContext, referenceId: string): Promise<ComplaintDto> {
-      return toComplaintDto(await load(auth, referenceId), now(), auth.role);
+      return dto(await load(auth, referenceId), now(), auth.role);
     },
 
     async list(auth: AuthContext, q: ListComplaintsQuery): Promise<{ items: ComplaintListItemDto[]; nextCursor: string | null }> {
@@ -260,7 +307,7 @@ export function createComplaintService(deps: AppDeps) {
       });
       if (!updated) throw Errors.conflict();
       log.info({ event: 'complaint_transition', referenceId, action, from, to: transition.to, actorRole: role }, 'complaint status changed');
-      return toComplaintDto(updated, at, role);
+      return dto(updated, at, role);
     },
 
     /** Admin manual routing from the Unrouted queue (G6). */
@@ -283,7 +330,48 @@ export function createComplaintService(deps: AppDeps) {
       });
       if (!updated) throw Errors.conflict();
       log.info({ event: 'complaint_assigned', referenceId, departmentId: departmentId.toString() }, 'complaint assigned by admin');
-      return toComplaintDto(updated, at, auth.role);
+      return dto(updated, at, auth.role);
+    },
+
+    /**
+     * Admin reassignment (DESIGN.md section 6, plan 03 H10): any non-terminal stage -> ASSIGNED in the target department,
+     * officer cleared, auto-close cleared, pushbacks kept. Access follows the department immediately.
+     */
+    async reassign(auth: AuthContext, referenceId: string, input: ActionInput<'reassign'>): Promise<ComplaintDto> {
+      const toDepartmentId = await catalog.requireActiveDepartment(input.toDepartmentId);
+      const c = await load(auth, referenceId);
+      const transition = findTransition('reassign', c.status as ComplaintStatus, auth.role);
+      if (!transition) throw Errors.invalidTransition();
+      const same = c.departmentId?.toString() === toDepartmentId.toString();
+      if (same && input.reasonCode !== 'RELEASE_OFFICER') {
+        throw Errors.validation([{ path: 'toDepartmentId', issue: 'SAME_DEPARTMENT' }]);
+      }
+      const at = now();
+      const updated = await commit({
+        complaint: c,
+        to: transition.to,
+        eventType: 'REASSIGNED',
+        actorId: oid(auth.userId),
+        actorRole: 'ADMIN',
+        set: { departmentId: toDepartmentId, assignedOfficerId: null, resolvedAt: null, autoCloseAt: null, overdueClockAt: at },
+        inc: { reassignmentCount: 1 },
+        note: input.note,
+        reasonCode: input.reasonCode,
+        departmentId: toDepartmentId,
+        fromDepartmentId: c.departmentId ?? null,
+        at,
+      });
+      if (!updated) throw Errors.conflict();
+      log.info({ event: 'complaint_reassigned', referenceId, reasonCode: input.reasonCode }, 'complaint reassigned');
+      return dto(updated, at, auth.role);
+    },
+
+    /** Authorised download (F4, H6): complaint scope first, then the attachment must belong to that complaint. */
+    async download(auth: AuthContext, referenceId: string, attachmentId: string): Promise<{ attachment: AttachmentDoc; open: () => NodeJS.ReadableStream }> {
+      const c = await load(auth, referenceId);
+      const attachment = await attachmentRepository.findForComplaint(c._id, attachmentId);
+      if (!attachment) throw Errors.notFound();
+      return { attachment, open: () => deps.storage.getStream(attachment.storageKey) };
     },
 
     /**

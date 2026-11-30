@@ -4,6 +4,8 @@ import { ComplaintEventModel } from '../src/modules/complaint-events/complaint-e
 import { ComplaintNoteModel } from '../src/modules/complaint-events/complaint-note.model.js';
 import { verifyChain, type ChainProblem } from '../src/modules/complaint-events/hash-chain.js';
 import { ComplaintModel } from '../src/modules/complaints/complaint.model.js';
+import { adminEventHash, adminEventRepository } from '../src/modules/admin/admin-event.repository.js';
+import { GENESIS_HASH } from '../src/modules/complaint-events/hash-chain.js';
 
 const { trusted } = mongoose;
 
@@ -38,4 +40,17 @@ export async function verifyAllChains(opts: { referenceId?: string } = {}): Prom
     }
   }
   return { checked, broken };
+}
+
+/** Verifies the single global `admin_events` chain (ADR-0006): contiguous seq, links and recomputed hashes. */
+export async function verifyAdminChain(): Promise<{ checked: number; broken: { seq: number; problem: ChainProblem } | null }> {
+  const events = await adminEventRepository.findAllInOrder();
+  let prev = GENESIS_HASH;
+  for (const [i, e] of events.entries()) {
+    if (e.seq !== i + 1) return { checked: events.length, broken: { seq: e.seq, problem: 'SEQUENCE_GAP' } };
+    if (e.prevHash !== prev) return { checked: events.length, broken: { seq: e.seq, problem: 'PREV_HASH_MISMATCH' } };
+    if (adminEventHash(e) !== e.hash) return { checked: events.length, broken: { seq: e.seq, problem: 'HASH_MISMATCH' } };
+    prev = e.hash;
+  }
+  return { checked: events.length, broken: null };
 }

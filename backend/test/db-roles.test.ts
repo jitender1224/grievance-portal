@@ -42,10 +42,13 @@ describe('grievanceApp DB role (find + insert only on history)', () => {
     expect(await applyAppRole(db, { dryRun: false })).toBe('updated');
   });
 
-  it('never grants update or remove on complaint_events / complaint_notes, and never a database-wide grant', () => {
-    for (const p of buildAppRolePrivileges(DB)) {
+  it('never grants update or remove on the append-only collections, and never a database-wide grant', () => {
+    const privileges = buildAppRolePrivileges(DB);
+    const covered = privileges.map((p) => p.resource.collection);
+    for (const c of ['complaint_events', 'complaint_notes', 'attachments', 'admin_events']) expect(covered).toContain(c);
+    for (const p of privileges) {
       expect(p.resource.collection).not.toBe('');
-      if (['complaint_events', 'complaint_notes'].includes(p.resource.collection)) {
+      if (['complaint_events', 'complaint_notes', 'attachments', 'admin_events'].includes(p.resource.collection)) {
         expect(p.actions).not.toContain('update');
         expect(p.actions).not.toContain('remove');
       }

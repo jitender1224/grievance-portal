@@ -20,4 +20,8 @@ export const RATE_LIMITS = {
   complaintCreateUser: { name: 'complaint-create-user', windowMs: HOUR, limit: 10, key: 'user' },
   complaintCreateDay: { name: 'complaint-create-day', windowMs: 24 * HOUR, limit: 30, key: 'user' },
   complaintActionUser: { name: 'complaint-action-user', windowMs: 15 * MIN, limit: 60, key: 'user' },
+  // Plan 03, H6 / H13.
+  attachmentDownloadUser: { name: 'attachment-download-user', windowMs: 15 * MIN, limit: 120, key: 'user' },
+  adminWriteUser: { name: 'admin-write-user', windowMs: 15 * MIN, limit: 60, key: 'user' },
+  adminReadUser: { name: 'admin-read-user', windowMs: 15 * MIN, limit: 60, key: 'user' },
 } as const satisfies Record<string, LimitSpec>;

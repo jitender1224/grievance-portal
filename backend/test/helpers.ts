@@ -1,4 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Writable } from 'node:stream';
 import type { Express } from 'express';
 import mongoose from 'mongoose';
@@ -15,13 +18,30 @@ import { UserModel } from '../src/modules/users/user.model.js';
 import { CategoryModel } from '../src/modules/catalog/category.model.js';
 import { DepartmentModel } from '../src/modules/catalog/department.model.js';
 import { ComplaintModel } from '../src/modules/complaints/complaint.model.js';
+import { LocalDiskStorage } from '../src/modules/attachments/storage.js';
 
 export const ALLOWED_ORIGIN = 'https://portal.test';
 export const STRONG_PASSWORD = 'river-lantern-quietly-42';
 export const STAFF_PASSWORD = 'monsoon-ledger-harbour-77';
 
+const uploadDirs: string[] = [];
+/** A fresh upload root per app, outside the repo (H5). Removed when the test file finishes. */
+export function makeUploadDir(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'grv-uploads-'));
+  uploadDirs.push(dir);
+  return dir;
+}
+
+/** Every regular file under `dir`, recursively. */
+export function listFiles(dir: string): string[] {
+  return readdirSync(dir, { recursive: true, encoding: 'utf8' })
+    .map((f) => join(dir, f))
+    .filter((f) => statSync(f).isFile());
+}
+
 export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
   return {
+    uploadDir: overrides.uploadDir ?? makeUploadDir(),
     nodeEnv: 'test',
     port: 0,
     mongoUri: 'unused-in-tests',
@@ -66,6 +86,7 @@ export interface TestContext {
   clock: TestClock;
   otp: MemoryOtpSender;
   logs: LogCapture;
+  uploadDir: string;
 }
 
 export function buildApp(overrides: Partial<AppConfig> = {}): TestContext {
@@ -78,8 +99,9 @@ export function buildApp(overrides: Partial<AppConfig> = {}): TestContext {
     clock,
     otpSender: otp,
     logger: createLogger({ level: config.logLevel, destination: logs }),
+    storage: new LocalDiskStorage(config.uploadDir),
   };
-  return { app: createApp(deps), deps, clock, otp, logs };
+  return { app: createApp(deps), deps, clock, otp, logs, uploadDir: config.uploadDir };
 }
 
 /** Per-file database on the shared replica set; wiped before each test. */
@@ -97,6 +119,7 @@ export function useTestDb(): void {
   afterAll(async () => {
     await mongoose.connection.db?.dropDatabase();
     await disconnectDb();
+    for (const dir of uploadDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
   });
 }
 
@@ -168,7 +191,24 @@ export class TestClient {
   }
 
   async get(path: string, headers: Record<string, string> = {}): Promise<request.Response> {
-    const req = request(this.app).get(path).set('Origin', ALLOWED_ORIGIN);
+    const req = request(this.app)
+      .get(path)
+      .set('Origin', ALLOWED_ORIGIN)
+      // JSON as objects, anything else (attachment downloads) as a raw Buffer.
+      .buffer(true)
+      .parse((res, done) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (c: Buffer) => chunks.push(c));
+        res.on('end', () => {
+          const buf = Buffer.concat(chunks);
+          if (!String(res.headers['content-type'] ?? '').includes('json')) return done(null, buf);
+          try {
+            done(null, JSON.parse(buf.toString('utf8')));
+          } catch (err) {
+            done(err as Error, undefined);
+          }
+        });
+      });
     const cookie = this.cookieHeader(path);
     if (cookie) req.set('Cookie', cookie);
     for (const [k, v] of Object.entries(headers)) req.set(k, v);
@@ -177,13 +217,43 @@ export class TestClient {
     return res;
   }
 
-  async post(
+  post(path: string, body?: unknown, opts: { csrf?: boolean; headers?: Record<string, string> } = {}): Promise<request.Response> {
+    return this.send('post', path, body, opts);
+  }
+
+  patch(path: string, body?: unknown, opts: { csrf?: boolean; headers?: Record<string, string> } = {}): Promise<request.Response> {
+    return this.send('patch', path, body, opts);
+  }
+
+  /** multipart/form-data POST: text fields plus zero or more files. */
+  async upload(
+    path: string,
+    fields: Record<string, string>,
+    files: { field?: string; content: Buffer; filename: string; contentType?: string }[] = [],
+    opts: { csrf?: boolean } = {},
+  ): Promise<request.Response> {
+    if (opts.csrf !== false && !this.csrfToken) await this.fetchCsrf();
+    const req = request(this.app).post(path).set('Origin', ALLOWED_ORIGIN);
+    const cookie = this.cookieHeader(path);
+    if (cookie) req.set('Cookie', cookie);
+    if (opts.csrf !== false && this.csrfToken) req.set('X-CSRF-Token', this.csrfToken);
+    for (const [k, v] of Object.entries(fields)) req.field(k, v);
+    for (const f of files) {
+      req.attach(f.field ?? 'attachment', f.content, { filename: f.filename, contentType: f.contentType ?? 'application/octet-stream' });
+    }
+    const res = await req;
+    this.store(res);
+    return res;
+  }
+
+  private async send(
+    method: 'post' | 'patch',
     path: string,
     body?: unknown,
     opts: { csrf?: boolean; headers?: Record<string, string> } = {},
   ): Promise<request.Response> {
     if (opts.csrf !== false && !this.csrfToken) await this.fetchCsrf();
-    const req = request(this.app).post(path).set('Origin', ALLOWED_ORIGIN);
+    const req = request(this.app)[method](path).set('Origin', ALLOWED_ORIGIN);
     const cookie = this.cookieHeader(path);
     if (cookie) req.set('Cookie', cookie);
     if (opts.csrf !== false && this.csrfToken) req.set('X-CSRF-Token', this.csrfToken);

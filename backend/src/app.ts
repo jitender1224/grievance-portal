@@ -13,9 +13,11 @@ import { requestId } from './middleware/request-id.js';
 import { rejectOperatorKeys } from './middleware/sanitize.js';
 import { corsAllowList, originCheck, securityHeaders } from './middleware/security.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { adminRouter } from './modules/admin/admin.routes.js';
 import { catalogRouter } from './modules/catalog/catalog.routes.js';
 import { complaintRouter } from './modules/complaints/complaint.routes.js';
 import type { OtpSender } from './modules/auth/otp-sender.js';
+import type { StorageAdapter } from './modules/attachments/storage.js';
 import { devRouter } from './routes/dev.js';
 import { healthRouter } from './routes/health.js';
 
@@ -24,6 +26,7 @@ export interface AppDeps {
   logger: Logger;
   clock: Clock;
   otpSender: OtpSender;
+  storage: StorageAdapter;
 }
 
 /**
@@ -68,6 +71,7 @@ export function createApp(deps: AppDeps): Express {
   app.use('/api/auth', authRouter(deps, csrf.issue));
   app.use('/api/categories', catalogRouter(deps));
   app.use('/api/complaints', complaintRouter(deps));
+  app.use('/api/admin', adminRouter(deps));
   if (deps.config.nodeEnv === 'development' && deps.config.devOtpEndpoint) {
     app.use('/api/dev', devRouter(deps));
   }

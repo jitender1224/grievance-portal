@@ -34,9 +34,12 @@ export type ActorRole = (typeof ACTOR_ROLES)[number];
 
 export const REJECT_REASON_CODES = ['DUPLICATE', 'NOT_A_GRIEVANCE', 'OUT_OF_JURISDICTION'] as const;
 export type RejectReasonCode = (typeof REJECT_REASON_CODES)[number];
+/** Admin reassignment reasons (plan 03 H10). RELEASE_OFFICER is the only one allowed to the same department. */
+export const REASSIGN_REASON_CODES = ['WRONG_DEPARTMENT', 'RELEASE_OFFICER', 'TRANSFER_REQUEST', 'OTHER'] as const;
+export type ReassignReasonCode = (typeof REASSIGN_REASON_CODES)[number];
 /** Reason codes the system writes on its own events. */
 export const SYSTEM_REASON_CODES = ['AUTO_CLOSED'] as const;
-export const EVENT_REASON_CODES = [...REJECT_REASON_CODES, ...SYSTEM_REASON_CODES] as const;
+export const EVENT_REASON_CODES = [...REJECT_REASON_CODES, ...REASSIGN_REASON_CODES, ...SYSTEM_REASON_CODES] as const;
 export type EventReasonCode = (typeof EVENT_REASON_CODES)[number];
 
 export const NOTE_MIN_LENGTH = 10;
@@ -67,12 +70,18 @@ export const actionSchemas = {
   confirm: z.strictObject({}),
   pushback: z.strictObject({ note: noteSchema }),
   assign: z.strictObject({ departmentId: objectIdSchema, note: noteSchema.optional() }),
+  reassign: z.strictObject({ toDepartmentId: objectIdSchema, reasonCode: z.enum(REASSIGN_REASON_CODES), note: noteSchema }),
 } as const;
 export type ComplaintAction = keyof typeof actionSchemas;
 export type ActionInput<A extends ComplaintAction> = z.infer<(typeof actionSchemas)[A]>;
 
 export const referenceIdParamsSchema = z.strictObject({
   referenceId: z.string().regex(REFERENCE_ID_PATTERN),
+});
+
+export const attachmentParamsSchema = z.strictObject({
+  referenceId: z.string().regex(REFERENCE_ID_PATTERN),
+  attachmentId: objectIdSchema,
 });
 
 const statusList = z
@@ -99,8 +108,17 @@ export interface ComplaintListItemDto {
   title: string;
   departmentId: string | null;
   isOverdue: boolean;
+  attachmentCount: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AttachmentDto {
+  id: string;
+  /** Sanitised display name only; the stored file has a server-generated UUID name (F3). */
+  originalName: string;
+  mime: string;
+  size: number;
 }
 
 export interface ComplaintDto extends ComplaintListItemDto {
@@ -111,6 +129,7 @@ export interface ComplaintDto extends ComplaintListItemDto {
   pushbackCount: number;
   resolvedAt: string | null;
   autoCloseAt: string | null;
+  attachments: AttachmentDto[];
 }
 
 export interface ComplaintEventDto {
@@ -124,5 +143,7 @@ export interface ComplaintEventDto {
   reasonCode: string | null;
   note: string | null;
   departmentId: string | null;
+  fromDepartmentId: string | null;
+  attachmentId: string | null;
   createdAt: string;
 }

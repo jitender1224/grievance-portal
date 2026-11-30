@@ -14,7 +14,8 @@
     "seed:catalog": "tsx --conditions=source --env-file=.env scripts/seed-catalog.ts",
     "seed:officer": "tsx --conditions=source --env-file=.env scripts/seed-officer.ts",
     "db:roles": "tsx --conditions=source --env-file=.env scripts/db-roles.ts",
-    "verify:events": "tsx --conditions=source --env-file=.env scripts/verify-events.ts"
+    "verify:events": "tsx --conditions=source --env-file=.env scripts/verify-events.ts",
+    "sweep:uploads": "tsx --conditions=source --env-file=.env scripts/sweep-uploads.ts"
   },
   "dependencies": {
     "argon2": "0.45.2",
@@ -23,11 +24,14 @@
     "csrf-csrf": "4.1.0",
     "express": "5.3.0",
     "express-rate-limit": "8.7.5",
+    "file-type": "22.3.0",
     "helmet": "8.3.0",
     "jsonwebtoken": "9.0.3",
     "mongoose": "9.13.1",
+    "multer": "2.5.0",
     "pino": "10.4.0",
     "pino-http": "11.0.0",
+    "sharp": "0.35.5",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -35,6 +39,7 @@
     "@types/cors": "2.8.19",
     "@types/express": "5.0.6",
     "@types/jsonwebtoken": "9.0.10",
+    "@types/multer": "2.3.0",
     "@types/node": "22.20.7",
     "@types/supertest": "7.2.1",
     "mongodb-memory-server": "11.4.0",

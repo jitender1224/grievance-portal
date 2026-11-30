@@ -22,6 +22,8 @@ const userSchema = new Schema(
     failedLoginCount: { type: Number, required: true, default: 0 },
     lockedUntil: { type: Date, default: null },
     pendingExpiresAt: { type: Date, required: false },
+    /** Set when an admin deactivates a staff account (plan 03 H9). Login is refused; accounts are never deleted. */
+    disabledAt: { type: Date, default: null },
   },
   { timestamps: true, strict: 'throw' },
 );

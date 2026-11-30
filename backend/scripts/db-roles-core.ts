@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 // Side-effect imports register every model, so the role covers each collection the app uses.
+import '../src/modules/admin/admin-event.model.js';
+import '../src/modules/attachments/attachment.model.js';
 import '../src/modules/auth/otp.model.js';
 import '../src/modules/auth/refresh-token.model.js';
 import '../src/modules/auth/session.model.js';
@@ -15,7 +17,7 @@ type Db = InstanceType<typeof mongoose.mongo.Db>;
 export const APP_ROLE = 'grievanceApp';
 
 /** Append-only collections (C4): the app may read and insert, never update or remove. */
-export const APPEND_ONLY_COLLECTIONS = ['complaint_events', 'complaint_notes'] as const;
+export const APPEND_ONLY_COLLECTIONS = ['complaint_events', 'complaint_notes', 'attachments', 'admin_events'] as const;
 /** Collections used through the raw driver rather than a Mongoose model. */
 const RAW_COLLECTIONS = ['rate_limits', 'counters', 'job_locks'];
 

@@ -5,3 +5,4 @@ export * from './lib/reference-id.js';
 export * from './schemas/complaint.js';
 export * from './schemas/catalog.js';
 export * from './lifecycle/transitions.js';
+export * from './schemas/admin.js';

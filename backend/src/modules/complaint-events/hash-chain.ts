@@ -18,7 +18,11 @@ export interface HashedEventFields {
   reasonCode?: string | null;
   noteId?: mongoose.Types.ObjectId | null;
   noteSha256?: string | null;
-  metadata?: { departmentId?: mongoose.Types.ObjectId | null } | null;
+  metadata?: {
+    departmentId?: mongoose.Types.ObjectId | null;
+    fromDepartmentId?: mongoose.Types.ObjectId | null;
+    attachmentId?: mongoose.Types.ObjectId | null;
+  } | null;
   createdAt: Date;
   prevHash: string;
 }

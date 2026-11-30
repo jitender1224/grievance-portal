@@ -1,4 +1,18 @@
+import { isAbsolute, normalize, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+
+/** Repository root (backend/src/config -> ../../..): uploads must never live inside it (F3). */
+const REPO_ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
+
+const uploadDirSchema = z
+  .string({ error: 'UPLOAD_DIR is required' })
+  .refine((v) => isAbsolute(v), { message: 'UPLOAD_DIR must be an absolute path' })
+  .transform((v) => resolve(normalize(v)))
+  .refine((v) => v !== REPO_ROOT && !v.startsWith(REPO_ROOT + sep), { message: 'UPLOAD_DIR must be outside the repository' })
+  .refine((v) => !v.split(sep).some((part) => ['public', 'static', 'www'].includes(part.toLowerCase())), {
+    message: 'UPLOAD_DIR must not be inside a public/static folder',
+  });
 
 const secret = (name: string) =>
   z.string({ error: `${name} is required` }).min(32, { message: `${name} must be at least 32 characters` });
@@ -29,6 +43,7 @@ const envSchema = z
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
     HTTPS_KEY_PATH: z.string().optional(),
     HTTPS_CERT_PATH: z.string().optional(),
+    UPLOAD_DIR: uploadDirSchema,
   })
   .superRefine((env, ctx) => {
     if (env.DEV_OTP_ENDPOINT && env.NODE_ENV !== 'development') {
@@ -50,6 +65,8 @@ export interface AppConfig {
   logLevel: string;
   httpsKeyPath?: string;
   httpsCertPath?: string;
+  /** Attachment storage root, outside the repo and any static folder (F3, plan 03 H5). */
+  uploadDir: string;
 }
 
 /** Parses the environment once at startup; throws (and the process exits) on any problem. */
@@ -72,6 +89,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     trustProxyHops: e.TRUST_PROXY_HOPS,
     devOtpEndpoint: e.DEV_OTP_ENDPOINT,
     logLevel: e.LOG_LEVEL,
+    uploadDir: e.UPLOAD_DIR,
     ...(e.HTTPS_KEY_PATH ? { httpsKeyPath: e.HTTPS_KEY_PATH } : {}),
     ...(e.HTTPS_CERT_PATH ? { httpsCertPath: e.HTTPS_CERT_PATH } : {}),
   };

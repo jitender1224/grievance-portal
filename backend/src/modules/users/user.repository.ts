@@ -117,9 +117,34 @@ export const userRepository = {
     );
   },
 
+  listOfficers(filter: { departmentId?: string; active?: boolean }): Promise<User[]> {
+    const q: Record<string, unknown> = { role: 'OFFICER' };
+    if (filter.departmentId) q.departmentId = new mongoose.Types.ObjectId(filter.departmentId);
+    if (filter.active === true) q.disabledAt = null;
+    if (filter.active === false) q.disabledAt = trusted({ $ne: null });
+    return UserModel.find(q).sort({ name: 1 }).lean<User[]>().exec();
+  },
+
+  findOfficerById(id: string): Promise<User | null> {
+    if (!mongoose.isValidObjectId(id)) return Promise.resolve(null);
+    return UserModel.findOne({ _id: new mongoose.Types.ObjectId(id), role: 'OFFICER' }).lean<User>().exec();
+  },
+
+  async updateOfficer(
+    id: mongoose.Types.ObjectId,
+    set: { departmentId?: mongoose.Types.ObjectId; disabledAt?: Date | null },
+    session: mongoose.ClientSession,
+  ): Promise<User | null> {
+    return UserModel.findOneAndUpdate({ _id: id, role: 'OFFICER' }, { $set: set }, { session, returnDocument: 'after' }).lean<User>().exec();
+  },
+
   /** Local seed only (plan 02 G5); officer management screens come with the user-management slice. */
-  async createOfficer(input: { name: string; mobile: string; passwordHash: string; departmentId: mongoose.Types.ObjectId }): Promise<User> {
-    const doc = await UserModel.create({
+  async createOfficer(
+    input: { name: string; mobile: string; passwordHash: string; departmentId: mongoose.Types.ObjectId; _id?: mongoose.Types.ObjectId },
+    session?: mongoose.ClientSession,
+  ): Promise<User> {
+    const [doc] = await UserModel.create([{
+      ...(input._id ? { _id: input._id } : {}),
       role: 'OFFICER',
       name: input.name,
       mobile: input.mobile,
@@ -127,8 +152,8 @@ export const userRepository = {
       departmentId: input.departmentId,
       mobileVerified: true,
       mustChangePassword: true,
-    });
-    return doc.toObject() as User;
+    }], { session });
+    return doc!.toObject() as User;
   },
 
   async createAdmin(input: { name: string; mobile: string; passwordHash: string }): Promise<User> {

@@ -8,6 +8,7 @@ import { connectDb, disconnectDb, ensureIndexes } from './lib/db.js';
 import { createLogger } from './lib/logger.js';
 import { MemoryOtpSender, UnconfiguredOtpSender } from './modules/auth/otp-sender.js';
 import { startAutoCloseJob } from './modules/complaints/auto-close.job.js';
+import { LocalDiskStorage } from './modules/attachments/storage.js';
 
 async function main(): Promise<void> {
   const config = loadConfig();
@@ -18,7 +19,9 @@ async function main(): Promise<void> {
 
   // SMS gateway is deferred (DESIGN.md section 7): development keeps OTPs in memory, production fails closed.
   const otpSender = config.nodeEnv === 'development' ? new MemoryOtpSender() : new UnconfiguredOtpSender();
-  const deps = { config, logger, clock: systemClock, otpSender };
+  const storage = new LocalDiskStorage(config.uploadDir);
+  await storage.ensureRoot();
+  const deps = { config, logger, clock: systemClock, otpSender, storage };
   const app = createApp(deps);
   const stopAutoClose = startAutoCloseJob(deps);
 
