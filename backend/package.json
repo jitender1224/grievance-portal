@@ -10,7 +10,11 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "seed:admin": "tsx --conditions=source --env-file=.env scripts/seed-admin.ts",
-    "dev:cert": "mkdir -p certs && openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 365 -subj /CN=localhost -addext subjectAltName=DNS:localhost,IP:127.0.0.1 -keyout certs/localhost-key.pem -out certs/localhost.pem"
+    "dev:cert": "mkdir -p certs && openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 365 -subj /CN=localhost -addext subjectAltName=DNS:localhost,IP:127.0.0.1 -keyout certs/localhost-key.pem -out certs/localhost.pem",
+    "seed:catalog": "tsx --conditions=source --env-file=.env scripts/seed-catalog.ts",
+    "seed:officer": "tsx --conditions=source --env-file=.env scripts/seed-officer.ts",
+    "db:roles": "tsx --conditions=source --env-file=.env scripts/db-roles.ts",
+    "verify:events": "tsx --conditions=source --env-file=.env scripts/verify-events.ts"
   },
   "dependencies": {
     "argon2": "0.45.2",

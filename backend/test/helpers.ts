@@ -12,6 +12,9 @@ import { createLogger } from '../src/lib/logger.js';
 import { hashPassword } from '../src/modules/auth/password.js';
 import { MemoryOtpSender } from '../src/modules/auth/otp-sender.js';
 import { UserModel } from '../src/modules/users/user.model.js';
+import { CategoryModel } from '../src/modules/catalog/category.model.js';
+import { DepartmentModel } from '../src/modules/catalog/department.model.js';
+import { ComplaintModel } from '../src/modules/complaints/complaint.model.js';
 
 export const ALLOWED_ORIGIN = 'https://portal.test';
 export const STRONG_PASSWORD = 'river-lantern-quietly-42';
@@ -242,3 +245,56 @@ export async function loginAs(
   await client.fetchCsrf();
   return { client, user };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Slice 2 (plan 02): catalog fixtures and complaint helpers.
+
+export interface TestCatalog {
+  water: mongoose.Types.ObjectId;
+  electricity: mongoose.Types.ObjectId;
+  parks: mongoose.Types.ObjectId; // inactive department
+}
+
+/**
+ * WATER_SUPPLY -> Water, STREETLIGHT -> Electricity, PARK_MAINTENANCE -> Parks (inactive, so unrouted),
+ * OTHER -> no department (unrouted), RETIRED -> inactive category.
+ */
+export async function seedTestCatalog(): Promise<TestCatalog> {
+  const [water, electricity, parks] = await DepartmentModel.create([
+    { code: 'WATER', name: { en: 'Water Supply', hi: 'जल आपूर्ति' }, active: true },
+    { code: 'ELECTRICITY', name: { en: 'Electricity', hi: 'विद्युत' }, active: true },
+    { code: 'PARKS', name: { en: 'Parks', hi: 'उद्यान' }, active: false },
+  ]);
+  await CategoryModel.create([
+    { code: 'WATER_SUPPLY', name: { en: 'No water supply', hi: 'पानी की आपूर्ति नहीं' }, departmentId: water!._id, active: true },
+    { code: 'STREETLIGHT', name: { en: 'Streetlight not working', hi: 'स्ट्रीटलाइट खराब' }, departmentId: electricity!._id, active: true },
+    { code: 'PARK_MAINTENANCE', name: { en: 'Park maintenance', hi: 'पार्क रखरखाव' }, departmentId: parks!._id, active: true },
+    { code: 'OTHER', name: { en: 'Other / Not sure', hi: 'अन्य / पता नहीं' }, departmentId: null, active: true },
+    { code: 'RETIRED', name: { en: 'Retired category', hi: 'पुरानी श्रेणी' }, departmentId: water!._id, active: false },
+  ]);
+  return { water: water!._id, electricity: electricity!._id, parks: parks!._id };
+}
+
+export const COMPLAINT_INPUT = {
+  title: 'No water supply in our lane',
+  description: 'There has been no piped water supply in our lane for the last three days.',
+  location: 'Ward 12, near the community hall, 110001',
+} as const;
+
+export async function fileComplaint(
+  client: TestClient,
+  categoryCode = 'WATER_SUPPLY',
+): Promise<{ referenceId: string; status: string }> {
+  const res = await client.post('/api/complaints', { categoryCode, ...COMPLAINT_INPUT });
+  if (res.status !== 201) throw new Error(`fileComplaint failed: ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body as { referenceId: string; status: string };
+}
+
+/** Test-only shortcut: puts a complaint straight into a state through the raw driver (bypasses the API). */
+export async function forceState(referenceId: string, fields: Record<string, unknown>): Promise<void> {
+  const res = await ComplaintModel.collection.updateOne({ referenceId }, { $set: fields });
+  if (res.matchedCount !== 1) throw new Error(`forceState: ${referenceId} not found`);
+}
+
+export const NOTE = 'Inspected the site and scheduled the repair crew.';
+export const DAY = 24 * 60 * MINUTE;

@@ -7,6 +7,7 @@ import { systemClock } from './lib/clock.js';
 import { connectDb, disconnectDb, ensureIndexes } from './lib/db.js';
 import { createLogger } from './lib/logger.js';
 import { MemoryOtpSender, UnconfiguredOtpSender } from './modules/auth/otp-sender.js';
+import { startAutoCloseJob } from './modules/complaints/auto-close.job.js';
 
 async function main(): Promise<void> {
   const config = loadConfig();
@@ -17,7 +18,9 @@ async function main(): Promise<void> {
 
   // SMS gateway is deferred (DESIGN.md section 7): development keeps OTPs in memory, production fails closed.
   const otpSender = config.nodeEnv === 'development' ? new MemoryOtpSender() : new UnconfiguredOtpSender();
-  const app = createApp({ config, logger, clock: systemClock, otpSender });
+  const deps = { config, logger, clock: systemClock, otpSender };
+  const app = createApp(deps);
+  const stopAutoClose = startAutoCloseJob(deps);
 
   const tls = config.httpsKeyPath && config.httpsCertPath;
   const server = tls
@@ -29,6 +32,7 @@ async function main(): Promise<void> {
 
   const shutdown = (signal: string) => {
     logger.info({ signal }, 'shutting down');
+    stopAutoClose();
     server.close(() => void disconnectDb().then(() => process.exit(0)));
   };
   process.on('SIGTERM', () => shutdown('SIGTERM'));

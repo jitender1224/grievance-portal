@@ -33,4 +33,8 @@ export const Errors = {
   origin: () => new AppError('ORIGIN_REJECTED', 403),
   rateLimited: () => new AppError('RATE_LIMITED', 429),
   otpDeliveryUnavailable: () => new AppError('OTP_DELIVERY_UNAVAILABLE', 503),
+  invalidTransition: () => new AppError('INVALID_TRANSITION', 409),
+  conflict: () => new AppError('CONFLICT', 409),
+  pushbackLimitReached: () => new AppError('PUSHBACK_LIMIT_REACHED', 409),
+  pushbackWindowClosed: () => new AppError('PUSHBACK_WINDOW_CLOSED', 409),
 };

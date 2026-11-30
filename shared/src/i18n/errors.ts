@@ -18,6 +18,10 @@ export const ERROR_CODES = [
   'RATE_LIMITED',
   'PAYLOAD_TOO_LARGE',
   'OTP_DELIVERY_UNAVAILABLE',
+  'INVALID_TRANSITION',
+  'CONFLICT',
+  'PUSHBACK_LIMIT_REACHED',
+  'PUSHBACK_WINDOW_CLOSED',
   'INTERNAL_ERROR',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -42,6 +46,10 @@ export const ERROR_MESSAGES: Record<Language, Record<ErrorCode, string>> = {
     RATE_LIMITED: 'Too many requests. Please wait and try again later.',
     PAYLOAD_TOO_LARGE: 'The request is too large.',
     OTP_DELIVERY_UNAVAILABLE: 'OTP delivery is temporarily unavailable. Please try again later.',
+    INVALID_TRANSITION: 'This action is not allowed at the current stage of the complaint.',
+    CONFLICT: 'This complaint was just updated by someone else. Please reload and try again.',
+    PUSHBACK_LIMIT_REACHED: 'You have already reopened this complaint once. You can confirm it or let it close automatically.',
+    PUSHBACK_WINDOW_CLOSED: 'The time to reopen this complaint has passed.',
     INTERNAL_ERROR: 'Something went wrong. Please try again later.',
   },
   hi: {
@@ -63,6 +71,10 @@ export const ERROR_MESSAGES: Record<Language, Record<ErrorCode, string>> = {
     RATE_LIMITED: 'बहुत अधिक अनुरोध। कृपया कुछ देर बाद फिर से प्रयास करें।',
     PAYLOAD_TOO_LARGE: 'अनुरोध बहुत बड़ा है।',
     OTP_DELIVERY_UNAVAILABLE: 'OTP भेजने की सेवा अभी उपलब्ध नहीं है। कृपया बाद में प्रयास करें।',
+    INVALID_TRANSITION: 'शिकायत के वर्तमान चरण में यह कार्रवाई अनुमत नहीं है।',
+    CONFLICT: 'यह शिकायत अभी किसी और ने अपडेट की है। कृपया पेज दोबारा लोड करके फिर से प्रयास करें।',
+    PUSHBACK_LIMIT_REACHED: 'आप यह शिकायत एक बार पहले ही दोबारा खोल चुके हैं। आप इसकी पुष्टि कर सकते हैं या इसे अपने आप बंद होने दे सकते हैं।',
+    PUSHBACK_WINDOW_CLOSED: 'इस शिकायत को दोबारा खोलने की समय-सीमा समाप्त हो गई है।',
     INTERNAL_ERROR: 'कुछ गलत हो गया। कृपया बाद में फिर से प्रयास करें।',
   },
 };

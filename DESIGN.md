@@ -74,7 +74,8 @@ All input validated by strict Zod schemas (S1). Mongoose `strictQuery` + `saniti
 | `departments` | `code`, `name {en, hi}`, `active` | |
 | `categories` | `code`, `name {en, hi}`, `departmentId`, `active` | Routing map (section 6) |
 | `complaints` | `referenceId` (unique), `citizenId`, `departmentId`, `categoryCode`, `title`, `description`, `location` (ward/pincode text), `status`, `assignedOfficerId?`, `pushbackCount`, `reassignmentCount`, `resolvedAt?`, `autoCloseAt?`, `attachmentIds[]`, `version`, timestamps | **Current state only**, kept so queries stay fast; updates use optimistic concurrency on `version` |
-| `complaint_events` | `complaintId`, `seq`, `type`, `fromStatus?`, `toStatus?`, `actorId`, `actorRole`, `reason?`, `note?`, `metadata?`, `createdAt`, `prevHash`, `hash` | **Append-only, source of truth.** Unique index `{complaintId, seq}`. **IDs only - never personal data** |
+| `complaint_events` | `complaintId`, `seq`, `type`, `fromStatus?`, `toStatus?`, `actorId`, `actorRole`, `reasonCode?`, `noteId?`, `noteSha256?`, `metadata?`, `createdAt`, `prevHash`, `hash` | **Append-only, source of truth.** Unique index `{complaintId, seq}`. **IDs only - never personal data**; free text lives in `complaint_notes` (ADR-0005) |
+| `complaint_notes` | `complaintId`, `authorId`, `text`, `sha256`, `createdAt` | Insert/read only in the app; only an audited erasure may redact `text` (ADR-0005) |
 | `attachments` | `complaintId`, `uploaderId`, `storageKey` (UUID), `detectedMime`, `size`, `sha256`, `originalName` (sanitized, display only), `createdAt` | Immutable (section 5) |
 | `refresh_tokens` | `userId`, `familyId`, `tokenHash`, `revokedAt?`, `expiresAt` | TTL index; family revocation on reuse (A3) |
 | `otps` | `userId`, `purpose`, `codeHash`, `attempts`, `expiresAt` | TTL index (A5) |

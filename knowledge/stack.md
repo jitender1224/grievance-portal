@@ -22,6 +22,9 @@ Non-negotiable. Changing anything here needs an ADR in `docs/adr/`.
   - Local DB: `docker compose up -d` (MongoDB 8.0.4, single-node replica set `rs0`, bound to 127.0.0.1)
   - Dev TLS: `npm run dev:cert -w backend`, then copy `.env.example` to `backend/.env`
   - First admin (local only): `npm run seed:admin -- --mobile <n> --name "<name>" [--dry-run]`
+  - Category -> department map (local only, idempotent): `npm run seed:catalog -- [--file <json>] [--dry-run]`
+  - Officer (local only): `npm run seed:officer -- --mobile <n> --name "<name>" --department <CODE> [--dry-run]`
+  - Append-only DB role (local only): `npm run db:roles -- [--dry-run]`; hash-chain check (read-only): `npm run verify:events -- [--ref <id>]`
   - Tests use an in-memory replica set (`mongodb-memory-server`; uses `/usr/bin/mongod` when present)
 - Pinned tooling: TypeScript 6.0.3 (typescript-eslint does not support 7.x yet), Express 5.3.0, Mongoose 9.13.1, Zod 4.6.7, Vitest 5.1.2.
 

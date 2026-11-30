@@ -1,0 +1,27 @@
+{
+  "departments": [
+    { "code": "WATER", "name": { "en": "Water Supply Department", "hi": "जल आपूर्ति विभाग" } },
+    { "code": "ELECTRICITY", "name": { "en": "Electricity Department", "hi": "विद्युत विभाग" } },
+    { "code": "ROADS", "name": { "en": "Roads and Public Works", "hi": "सड़क एवं लोक निर्माण विभाग" } },
+    { "code": "SANITATION", "name": { "en": "Sanitation Department", "hi": "स्वच्छता विभाग" } },
+    { "code": "HEALTH", "name": { "en": "Public Health Department", "hi": "जन स्वास्थ्य विभाग" } }
+  ],
+  "categories": [
+    { "code": "WATER_NO_SUPPLY", "name": { "en": "No water supply", "hi": "पानी की आपूर्ति नहीं" }, "departmentCode": "WATER" },
+    { "code": "WATER_LEAKAGE", "name": { "en": "Pipeline leakage", "hi": "पाइपलाइन में रिसाव" }, "departmentCode": "WATER" },
+    { "code": "WATER_QUALITY", "name": { "en": "Dirty or contaminated water", "hi": "गंदा या दूषित पानी" }, "departmentCode": "WATER" },
+    { "code": "POWER_OUTAGE", "name": { "en": "Power outage", "hi": "बिजली कटौती" }, "departmentCode": "ELECTRICITY" },
+    { "code": "STREETLIGHT", "name": { "en": "Streetlight not working", "hi": "स्ट्रीटलाइट खराब" }, "departmentCode": "ELECTRICITY" },
+    { "code": "LOOSE_WIRES", "name": { "en": "Dangerous or loose wires", "hi": "खतरनाक या ढीले तार" }, "departmentCode": "ELECTRICITY" },
+    { "code": "POTHOLE", "name": { "en": "Pothole or damaged road", "hi": "गड्ढा या टूटी सड़क" }, "departmentCode": "ROADS" },
+    { "code": "FOOTPATH", "name": { "en": "Broken footpath", "hi": "टूटा फुटपाथ" }, "departmentCode": "ROADS" },
+    { "code": "WATERLOGGING", "name": { "en": "Waterlogging on road", "hi": "सड़क पर जलभराव" }, "departmentCode": "ROADS" },
+    { "code": "GARBAGE", "name": { "en": "Garbage not collected", "hi": "कूड़ा नहीं उठाया गया" }, "departmentCode": "SANITATION" },
+    { "code": "DRAIN_BLOCKED", "name": { "en": "Blocked drain or sewer", "hi": "नाली या सीवर जाम" }, "departmentCode": "SANITATION" },
+    { "code": "PUBLIC_TOILET", "name": { "en": "Public toilet not clean", "hi": "सार्वजनिक शौचालय गंदा" }, "departmentCode": "SANITATION" },
+    { "code": "MOSQUITO", "name": { "en": "Mosquito breeding / fogging needed", "hi": "मच्छरों का प्रजनन / फॉगिंग की आवश्यकता" }, "departmentCode": "HEALTH" },
+    { "code": "STRAY_ANIMALS", "name": { "en": "Stray animal problem", "hi": "आवारा पशुओं की समस्या" }, "departmentCode": "HEALTH" },
+    { "code": "FOOD_HYGIENE", "name": { "en": "Unhygienic food stall", "hi": "अस्वच्छ खाद्य दुकान" }, "departmentCode": "HEALTH" },
+    { "code": "OTHER", "name": { "en": "Other / Not sure", "hi": "अन्य / पता नहीं" }, "departmentCode": null }
+  ]
+}

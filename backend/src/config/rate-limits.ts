@@ -16,4 +16,8 @@ export const RATE_LIMITS = {
   otpVerifyIp: { name: 'otp-verify-ip', windowMs: 15 * MIN, limit: 20, key: 'ip' },
   refreshIp: { name: 'refresh-ip', windowMs: 15 * MIN, limit: 120, key: 'ip' },
   passwordChangeUser: { name: 'password-change-user', windowMs: 15 * MIN, limit: 5, key: 'user' },
+  // Plan 02, G15: complaints are per user (identity is verified, so these can be tight without hurting shared IPs).
+  complaintCreateUser: { name: 'complaint-create-user', windowMs: HOUR, limit: 10, key: 'user' },
+  complaintCreateDay: { name: 'complaint-create-day', windowMs: 24 * HOUR, limit: 30, key: 'user' },
+  complaintActionUser: { name: 'complaint-action-user', windowMs: 15 * MIN, limit: 60, key: 'user' },
 } as const satisfies Record<string, LimitSpec>;

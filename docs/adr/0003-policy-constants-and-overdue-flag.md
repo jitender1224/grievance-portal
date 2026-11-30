@@ -11,3 +11,4 @@
      No notifications, escalation or status change.
 - Consequences: + one file for every tunable rule; + no hidden SLA scope.
   - adding real escalation later needs a new ADR and a change to DESIGN.md section 7.
+- Clarification (2026-11-30, ADR-0005 decision 4): the overdue clock restarts when a complaint is `REOPENED`.

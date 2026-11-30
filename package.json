@@ -15,7 +15,11 @@
     "typecheck": "npm run typecheck -w shared && npm run typecheck -w backend",
     "lint": "eslint .",
     "test": "npm run test -w backend",
-    "seed:admin": "npm run seed:admin -w backend --"
+    "seed:admin": "npm run seed:admin -w backend --",
+    "seed:catalog": "npm run seed:catalog -w backend --",
+    "seed:officer": "npm run seed:officer -w backend --",
+    "db:roles": "npm run db:roles -w backend --",
+    "verify:events": "npm run verify:events -w backend --"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

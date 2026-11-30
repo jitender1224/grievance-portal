@@ -117,6 +117,20 @@ export const userRepository = {
     );
   },
 
+  /** Local seed only (plan 02 G5); officer management screens come with the user-management slice. */
+  async createOfficer(input: { name: string; mobile: string; passwordHash: string; departmentId: mongoose.Types.ObjectId }): Promise<User> {
+    const doc = await UserModel.create({
+      role: 'OFFICER',
+      name: input.name,
+      mobile: input.mobile,
+      passwordHash: input.passwordHash,
+      departmentId: input.departmentId,
+      mobileVerified: true,
+      mustChangePassword: true,
+    });
+    return doc.toObject() as User;
+  },
+
   async createAdmin(input: { name: string; mobile: string; passwordHash: string }): Promise<User> {
     const doc = await UserModel.create({
       role: 'ADMIN',
