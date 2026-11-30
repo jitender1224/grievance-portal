@@ -138,6 +138,29 @@ export const userRepository = {
     return UserModel.findOneAndUpdate({ _id: id, role: 'OFFICER' }, { $set: set }, { session, returnDocument: 'after' }).lean<User>().exec();
   },
 
+  /** Local demo seed only (plan 04 J2): a verified account of any role, with an explicit must-change flag. */
+  async createDemoUser(input: {
+    role: Role;
+    name: string;
+    mobile: string;
+    passwordHash: string;
+    departmentId: mongoose.Types.ObjectId | null;
+    consentVersion: string | null;
+    now: Date;
+  }): Promise<User> {
+    const doc = await UserModel.create({
+      role: input.role,
+      name: input.name,
+      mobile: input.mobile,
+      passwordHash: input.passwordHash,
+      departmentId: input.departmentId,
+      mobileVerified: true,
+      mustChangePassword: false,
+      ...(input.consentVersion ? { consent: { version: input.consentVersion, acceptedAt: input.now } } : {}),
+    });
+    return doc.toObject() as User;
+  },
+
   /** Local seed only (plan 02 G5); officer management screens come with the user-management slice. */
   async createOfficer(
     input: { name: string; mobile: string; passwordHash: string; departmentId: mongoose.Types.ObjectId; _id?: mongoose.Types.ObjectId },

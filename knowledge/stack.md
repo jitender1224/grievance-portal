@@ -11,7 +11,7 @@ Non-negotiable. Changing anything here needs an ADR in `docs/adr/`.
   rate limiting, NoSQL operator stripping, generic error handler. Details: `standing-rules.md` S1-S9.
 - **Password hashing**: argon2id (preferred) or bcrypt. Nothing else.
 - **i18n**: English + Hindi from day one; no hard-coded UI strings.
-- **Repo layout** (ADR-0004): npm workspaces at top level - `backend` (Express backend), `frontend` (React/Vite - created when the UI slice starts),
+- **Repo layout** (ADR-0004): npm workspaces at top level - `backend` (Express backend), `frontend` (React/Vite, conventions in `knowledge/frontend.md`),
   `shared` (Zod schemas, types, `src/config/policy.ts` policy constants).
 - **Reference slice** (clone this for any new feature): `backend/src/modules/auth`
   (model -> `*.repository.ts` -> `*.service.ts` -> `*.controller.ts` -> `*.routes.ts`, schemas in `shared`,
@@ -27,7 +27,12 @@ Non-negotiable. Changing anything here needs an ADR in `docs/adr/`.
   - Append-only DB role (local only): `npm run db:roles -- [--dry-run]`; hash-chain check (read-only, complaint + admin chains): `npm run verify:events -- [--ref <id>]`
   - Orphaned upload files (local only): `npm run sweep:uploads -- [--dry-run] [--older-than-hours 24]`; uploads live in `UPLOAD_DIR` (absolute, outside the repo)
   - Tests use an in-memory replica set (`mongodb-memory-server`; uses `/usr/bin/mongod` when present)
-- Pinned tooling: TypeScript 6.0.3 (typescript-eslint does not support 7.x yet), Express 5.3.0, Mongoose 9.13.1, Zod 4.6.7, Vitest 5.1.2.
+  - Demo data (local only, never production): `npm run seed -- [--dry-run]` - Meena (citizen), Rakesh (Water officer), Anita (admin)
+    + sample grievances; passwords are random and printed once
+  - Frontend: `npm run dev:web` (https://localhost:5173, `/api` proxied to the backend); `npm run test -w frontend` (Vitest + axe);
+    `npm run e2e` (Playwright with the installed Google Chrome, starts its own isolated stack)
+- Pinned tooling: TypeScript 6.0.3 (typescript-eslint does not support 7.x yet), Express 5.3.0, Mongoose 9.13.1, Zod 4.6.7, Vitest 5.1.2,
+  React 19.3.1, react-router 7.18.5 and jsdom 29.1.1 (newer majors need Node >= 22.22; the runtime is Node 20), Vite 8.3.8, i18next 27.1.2.
 
 ## Definition of Done
 - [ ] typecheck + lint clean on touched files

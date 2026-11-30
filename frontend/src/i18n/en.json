@@ -1,0 +1,330 @@
+{
+  "app": { "name": "Citizen Grievance Portal" },
+  "layout": {
+    "skip": "Skip to main content",
+    "language": "Language",
+    "languageChanged": "Language changed to {{language}}",
+    "orgPlaceholder": "[Municipal Body]"
+  },
+  "nav": {
+    "label": "Main",
+    "home": "Home",
+    "login": "Log in",
+    "register": "Register",
+    "logout": "Log out",
+    "myGrievances": "My grievances",
+    "newGrievance": "File a grievance",
+    "queue": "Department queue",
+    "adminHome": "Grievances",
+    "departments": "Departments",
+    "officers": "Officers",
+    "audit": "Audit trail",
+    "metrics": "Metrics"
+  },
+  "footer": {
+    "label": "Footer",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Use",
+    "help": "Help",
+    "accessibility": "Accessibility statement",
+    "contact": "Contact us",
+    "sitemap": "Sitemap",
+    "lastUpdated": "Last updated:",
+    "owner": "Content owned and maintained by {{org}}."
+  },
+  "common": {
+    "loading": "Loading…",
+    "working": "Please wait…",
+    "required": "required",
+    "close": "Close",
+    "cancel": "Cancel",
+    "save": "Save",
+    "apply": "Apply",
+    "choose": "Choose…",
+    "all": "All",
+    "current": "current",
+    "filters": "Filters",
+    "loadMore": "Load more",
+    "state": "State",
+    "active": "Active",
+    "inactive": "Inactive"
+  },
+  "fields": {
+    "name": "Full name",
+    "mobile": "Mobile number",
+    "mobileHint": "10-digit Indian mobile number, for example 98XXXXXXXX.",
+    "password": "Password",
+    "newPassword": "New password",
+    "currentPassword": "Current password",
+    "passwordHint": "At least {{min}} characters. A phrase of several words works well.",
+    "language": "Preferred language",
+    "otp": "One-time password (OTP)",
+    "otpHint": "The 6-digit code sent to your mobile.",
+    "category": "Category",
+    "title": "Title",
+    "description": "Description",
+    "location": "Location (ward, street or pincode)",
+    "attachment": "Attachment (optional)",
+    "department": "Department",
+    "reason": "Reason",
+    "note": "Note",
+    "noteHint": "Between {{min}} and {{max}} characters. The citizen can read this note."
+  },
+  "validation": {
+    "required": "Enter a value.",
+    "tooShort": "Enter at least {{min}} characters.",
+    "tooLong": "Enter no more than {{max}} characters.",
+    "invalid": "Check this value.",
+    "fileTooLarge": "The file must be {{mb}} MB or smaller.",
+    "field": {
+      "mobile": "Enter a valid 10-digit mobile number.",
+      "password": "Choose a longer password that is not common and does not contain your name or mobile number.",
+      "categoryCode": "Choose a category.",
+      "code": "Use 2-32 capital letters, digits or underscores, starting with a letter.",
+      "attachment": "Only PDF, JPEG or PNG files up to 5 MB can be attached."
+    }
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again later.",
+    "network": "The server could not be reached. Check your connection and try again.",
+    "reference": "Reference for support: {{id}}",
+    "forbiddenTitle": "Not available",
+    "forbiddenText": "Your account does not have access to this page.",
+    "notFoundTitle": "Page not found",
+    "notFoundText": "The page you are looking for does not exist or has moved."
+  },
+  "auth": { "loggedOut": "You have been logged out." },
+  "home": {
+    "title": "Report a civic problem and track it to resolution",
+    "intro": "File a grievance about water, electricity, roads, sanitation or public health. The right department receives it and you can follow every step.",
+    "step1": "Register with your mobile number.",
+    "step2": "Describe the problem and, if you like, attach a photo or document.",
+    "step3": "Track progress and confirm when it is fixed, or reopen it once."
+  },
+  "login": {
+    "title": "Log in",
+    "submit": "Log in",
+    "forgot": "Forgot your password?",
+    "noAccount": "New here?"
+  },
+  "register": {
+    "title": "Create a citizen account",
+    "intro": "We only ask for what is needed to handle your grievances.",
+    "consentLegend": "Your consent (Digital Personal Data Protection Act, 2023)",
+    "consentPurpose": "Your name and mobile number are used only to register and handle your grievances and to contact you about them. You can withdraw consent at any time.",
+    "consentLabel": "I agree to the processing of my personal data for this purpose (consent version {{version}}).",
+    "consentRequired": "You must give consent to create an account.",
+    "submit": "Create account",
+    "otpSent": "We sent a one-time password to your mobile.",
+    "otpTitle": "Verify your mobile number",
+    "otpText": "Enter the one-time password we sent to your mobile number.",
+    "verify": "Verify",
+    "verified": "Your mobile number is verified. You can log in now."
+  },
+  "forgot": {
+    "title": "Reset your password",
+    "send": "Send one-time password",
+    "sent": "If this mobile number is registered, we have sent a one-time password to it.",
+    "reset": "Set new password",
+    "done": "Your password has been changed. Log in with the new password."
+  },
+  "changePassword": {
+    "title": "Change your password",
+    "required": "You must set a new password before you continue.",
+    "submit": "Change password",
+    "done": "Your password has been changed."
+  },
+  "citizen": { "title": "My grievances", "caption": "Grievances you have filed, newest first" },
+  "newGrievance": {
+    "title": "File a grievance",
+    "chooseCategory": "Choose a category",
+    "titleHint": "A short summary, 5 to 120 characters.",
+    "descriptionHint": "What is wrong, since when, and how it affects you. At least 20 characters.",
+    "locationHint": "Ward, street, landmark or pincode, so the department can find it.",
+    "attachmentHint": "One PDF, JPEG or PNG file up to {{mb}} MB. Location data is removed from photos.",
+    "submit": "Submit grievance",
+    "created": "Grievance filed. Your reference ID is {{ref}}."
+  },
+  "officer": { "title": "Department queue", "caption": "Grievances for your department, newest first", "onlyOverdue": "Only overdue grievances" },
+  "admin": {
+    "title": "All grievances",
+    "unrouted": "Unrouted queue",
+    "unroutedHelp": "Grievances whose category has no active department. Open one to assign it.",
+    "unroutedCaption": "Unrouted grievances",
+    "all": "All grievances",
+    "allCaption": "All grievances, newest first"
+  },
+  "complaint": {
+    "reference": "Reference ID",
+    "status": "Status",
+    "filedOn": "Filed on",
+    "overdue": "Overdue",
+    "none": "No grievances to show.",
+    "notFound": "This grievance does not exist or you do not have access to it.",
+    "titleWithRef": "Grievance {{ref}}",
+    "autoCloseBanner": "This grievance will close automatically on {{date}} unless you confirm the resolution or reopen it.",
+    "attachments": "Attachments",
+    "noAttachments": "No attachments.",
+    "download": "Download {{name}} ({{size}} KB)",
+    "actions": "Actions",
+    "history": "History",
+    "toStatus": "to {{status}}"
+  },
+  "status": {
+    "SUBMITTED": "Submitted",
+    "ASSIGNED": "Assigned",
+    "IN_PROGRESS": "In progress",
+    "RESOLVED": "Resolved",
+    "CLOSED": "Closed",
+    "REOPENED": "Reopened",
+    "REJECTED": "Rejected",
+    "WITHDRAWN": "Withdrawn"
+  },
+  "events": {
+    "CREATED": "Filed",
+    "STATUS_CHANGED": "Status changed",
+    "PUSHBACK": "Reopened by the citizen",
+    "REASSIGNED": "Moved to another department",
+    "TRANSFER_REQUESTED": "Transfer requested",
+    "COMMENT": "Comment",
+    "ATTACHMENT_ADDED": "Attachment added"
+  },
+  "roles": { "CITIZEN": "Citizen", "OFFICER": "Officer", "ADMIN": "Administrator", "SYSTEM": "System" },
+  "reasons": {
+    "DUPLICATE": "Duplicate",
+    "NOT_A_GRIEVANCE": "Not a grievance",
+    "OUT_OF_JURISDICTION": "Outside our jurisdiction",
+    "WRONG_DEPARTMENT": "Wrong department",
+    "RELEASE_OFFICER": "Release from the assigned officer",
+    "TRANSFER_REQUEST": "Transfer request",
+    "OTHER": "Other",
+    "AUTO_CLOSED": "Closed automatically"
+  },
+  "actions": {
+    "start": { "button": "Start work", "title": "Start work on this grievance", "help": "Tell the citizen what you are doing first.", "submit": "Start work", "done": "Work started." },
+    "resolve": { "button": "Mark resolved", "title": "Mark as resolved", "help": "Describe what was done. The citizen can confirm or reopen it once.", "submit": "Mark resolved", "done": "Marked as resolved." },
+    "reject": { "button": "Reject", "title": "Reject this grievance", "help": "Choose a reason and explain it to the citizen.", "submit": "Reject", "done": "Grievance rejected." },
+    "withdraw": { "button": "Withdraw", "title": "Withdraw your grievance", "help": "Withdrawing closes the grievance. You can add a note.", "submit": "Withdraw", "done": "Grievance withdrawn." },
+    "confirm": { "button": "Confirm it is fixed", "title": "Confirm the resolution", "help": "Confirming closes the grievance.", "submit": "Confirm and close", "done": "Thank you. The grievance is closed." },
+    "pushback": { "button": "Not fixed - reopen", "title": "Reopen this grievance", "help": "You can reopen once. Say what is still wrong.", "submit": "Reopen", "done": "Grievance reopened." },
+    "assign": { "button": "Assign to a department", "title": "Assign to a department", "help": "Choose the department that should handle this grievance.", "submit": "Assign", "done": "Grievance assigned." },
+    "reassign": { "button": "Move to another department", "title": "Move to another department", "help": "The current department loses access at once; the new one sees the full history.", "submit": "Move", "done": "Grievance moved." }
+  },
+  "departments": {
+    "title": "Departments",
+    "caption": "Departments",
+    "none": "No departments yet.",
+    "code": "Code",
+    "codeHint": "For example ROADS. It cannot be changed later.",
+    "name": "Name",
+    "nameEn": "Name in English",
+    "nameHi": "Name in Hindi",
+    "new": "Add a department",
+    "create": "Add department",
+    "created": "Department {{code}} added.",
+    "updated": "Department {{code}} updated.",
+    "rename": "Rename {{code}}",
+    "renameTitle": "Rename {{code}}",
+    "activate": "Activate {{code}}",
+    "deactivate": "Deactivate {{code}}"
+  },
+  "officers": {
+    "title": "Officers",
+    "caption": "Officers",
+    "none": "No officers yet.",
+    "new": "Add an officer",
+    "create": "Add officer",
+    "createdTitle": "Officer account created",
+    "createdText": "Give this temporary password to {{name}} in person. They must change it when they first log in.",
+    "tempPassword": "Temporary password",
+    "createdWarning": "This password is shown only once and is not stored. Close this dialog when you have handed it over.",
+    "createdDone": "I have handed it over",
+    "updated": "Officer {{name}} updated. Their sessions were ended.",
+    "move": "Move {{name}}",
+    "moveTitle": "Move {{name}} to another department",
+    "moveHelp": "Grievances the officer is working on must be reassigned first.",
+    "moveSubmit": "Move officer",
+    "activate": "Activate {{name}}",
+    "deactivate": "Deactivate {{name}}"
+  },
+  "audit": {
+    "title": "Audit trail",
+    "caption": "Audit events, newest first",
+    "none": "No audit events match.",
+    "source": "Source",
+    "sourceComplaint": "Grievance history",
+    "sourceAdmin": "Administration log",
+    "refPlaceholder": "GRV-2026-0000001-4",
+    "when": "When",
+    "what": "Event",
+    "target": "Grievance or record",
+    "actor": "By",
+    "targets": { "DEPARTMENT": "Department", "OFFICER": "Officer" }
+  },
+  "adminActions": {
+    "DEPARTMENT_CREATED": "Department created",
+    "DEPARTMENT_UPDATED": "Department updated",
+    "OFFICER_CREATED": "Officer created",
+    "OFFICER_UPDATED": "Officer updated"
+  },
+  "metrics": {
+    "title": "Turnaround metrics",
+    "window": "Grievances filed between {{from}} and {{to}}.",
+    "countsCaption": "Grievances per department",
+    "timesCaption": "Time taken per stage, in hours (median / 90th percentile)",
+    "total": "Total",
+    "open": "Open",
+    "overdue": "Overdue",
+    "reopenRate": "Reopened",
+    "pickup": "Pick-up",
+    "work": "Work",
+    "endToEnd": "Filed to closed",
+    "hours": "{{median}} h / {{p90}} h (n={{n}})",
+    "noData": "No data",
+    "unrouted": "Unrouted"
+  },
+  "sitemap": { "public": "General", "citizen": "Citizens", "officer": "Officers", "admin": "Administration", "info": "Information" },
+  "pages": {
+    "draftNotice": "Draft text awaiting legal review. It will be replaced before the portal goes live.",
+    "privacy": {
+      "title": "Privacy Policy",
+      "paragraphs": [
+        "We collect your name, mobile number and the details of your grievance only to register, route and resolve it, and to contact you about it.",
+        "We never ask for any government identity number or identity document.",
+        "Photos are re-encoded to remove location data. Files are stored securely and shown only to you, the department handling your grievance, and administrators.",
+        "You can ask to withdraw consent or to correct or erase your data by contacting the grievance officer listed on the Contact page."
+      ]
+    },
+    "terms": {
+      "title": "Terms of Use",
+      "paragraphs": [
+        "Use this portal only to report genuine civic grievances. Do not upload content you do not have the right to share.",
+        "The department may reject grievances that are duplicates, not grievances, or outside its jurisdiction, with a reason.",
+        "Resolved grievances close automatically after the stated period unless you confirm or reopen them."
+      ]
+    },
+    "help": {
+      "title": "Help",
+      "paragraphs": [
+        "To file a grievance, register with your mobile number, log in and choose “File a grievance”.",
+        "Keep your reference ID (for example GRV-2026-0000123-4); quote it when you contact the helpline.",
+        "Every page works with a keyboard alone. Press Tab to move and Enter to activate."
+      ]
+    },
+    "accessibility": {
+      "title": "Accessibility statement",
+      "paragraphs": [
+        "This portal aims to meet the Web Content Accessibility Guidelines (WCAG) 2.1 at level AA and the Guidelines for Indian Government Websites (GIGW) 3.0.",
+        "You can use it with a keyboard, a screen reader, browser zoom up to 200 percent and on small screens. The language can be switched between English and Hindi on every page.",
+        "If you find a barrier, please tell us through the Contact page so we can fix it."
+      ]
+    },
+    "contact": {
+      "title": "Contact us",
+      "paragraphs": [
+        "Grievance officer: name, address and email to be published by the municipal body.",
+        "Helpline: number to be published by the municipal body."
+      ]
+    }
+  }
+}

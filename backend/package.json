@@ -15,7 +15,8 @@
     "seed:officer": "tsx --conditions=source --env-file=.env scripts/seed-officer.ts",
     "db:roles": "tsx --conditions=source --env-file=.env scripts/db-roles.ts",
     "verify:events": "tsx --conditions=source --env-file=.env scripts/verify-events.ts",
-    "sweep:uploads": "tsx --conditions=source --env-file=.env scripts/sweep-uploads.ts"
+    "sweep:uploads": "tsx --conditions=source --env-file=.env scripts/sweep-uploads.ts",
+    "seed": "tsx --conditions=source --env-file=.env scripts/seed-demo.ts"
   },
   "dependencies": {
     "argon2": "0.45.2",

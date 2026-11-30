@@ -15,6 +15,8 @@
 | [scaffold-backend](scaffold-backend/SKILL.md) | craft | Workspaces, app factory, env, DB, security middleware chain |
 | [add-api-module](add-api-module/SKILL.md) | craft | API module layering, Zod edge, authz in queries |
 | [add-test](add-test/SKILL.md) | craft | Vitest + Supertest + in-memory replica set, mandatory security cases |
+| [scaffold-frontend](scaffold-frontend/SKILL.md) | craft | Vite + React workspace, shell, API client, i18n, lint/test toolchain |
+| [add-ui-page](add-ui-page/SKILL.md) | craft | Accessible, translated, role-guarded page or component |
 
 Add one craft skill per layer you own (API module, UI page, DB migration, auth, infra).
 Pipeline lives only in `knowledge/workflow.md`.

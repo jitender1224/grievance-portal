@@ -7,3 +7,6 @@ coverage/
 *.log
 certs/
 uploads/
+# Playwright output (plan 04)
+test-results/
+playwright-report/
