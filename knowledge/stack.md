@@ -11,16 +11,19 @@ Non-negotiable. Changing anything here needs an ADR in `docs/adr/`.
   rate limiting, NoSQL operator stripping, generic error handler. Details: `standing-rules.md` S1-S9.
 - **Password hashing**: argon2id (preferred) or bcrypt. Nothing else.
 - **i18n**: English + Hindi from day one; no hard-coded UI strings.
-- **Repo layout** (ADR-0004): npm workspaces at top level - `backend` (Express backend), `frontend` (React/Vite, conventions in `knowledge/frontend.md`),
-  `shared` (Zod schemas, types, `src/config/policy.ts` policy constants).
-- **Reference slice** (clone this for any new feature): `backend/src/modules/auth`
+- **Repo layout** (ADR-0007, supersedes ADR-0004): the repo root holds only the AI workflow (`.claude/`, `knowledge/`, `plans/`,
+  `docs/adr/`, `scripts/validate-skills.mjs`, `CLAUDE.md`, `AGENTS.md`) and the project docs. All application code and its build/run
+  config live in `app/`: npm workspaces `app/backend` (Express), `app/frontend` (React/Vite, conventions in `knowledge/frontend.md`),
+  `app/shared` (Zod schemas, types, `src/config/policy.ts` policy constants), plus `package.json`, lockfile, `tsconfig.base.json`,
+  `eslint.config.js`, `docker-compose.yml`, `.env.example`, `.nvmrc`.
+- **Reference slice** (clone this for any new feature): `app/backend/src/modules/auth`
   (model -> `*.repository.ts` -> `*.service.ts` -> `*.controller.ts` -> `*.routes.ts`, schemas in `shared`,
-  tests in `backend/test/`), following the `add-api-module` skill.
+  tests in `app/backend/test/`), following the `add-api-module` skill.
 - Layering rule: route -> Zod validate -> authn/authz middleware -> controller -> service -> repository (Mongoose).
   No DB calls in controllers; ownership/department checks happen in the service/repository query, not only in UI.
-- **Commands** (repo root): `npm test` · `npm run lint` · `npm run typecheck` · `npm run build` · `npm run dev`
+- **Commands** (run inside `app/`; `node scripts/validate-skills.mjs` runs from the repo root): `npm test` · `npm run lint` · `npm run typecheck` · `npm run build` · `npm run dev`
   - Local DB: `docker compose up -d` (MongoDB 8.0.4, single-node replica set `rs0`, bound to 127.0.0.1)
-  - Dev TLS: `npm run dev:cert -w backend`, then copy `.env.example` to `backend/.env`
+  - Dev TLS: `npm run dev:cert -w backend`, then copy `app/.env.example` to `app/backend/.env`
   - First admin (local only): `npm run seed:admin -- --mobile <n> --name "<name>" [--dry-run]`
   - Category -> department map (local only, idempotent): `npm run seed:catalog -- [--file <json>] [--dry-run]`
   - Officer (local only): `npm run seed:officer -- --mobile <n> --name "<name>" --department <CODE> [--dry-run]`

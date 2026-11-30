@@ -23,8 +23,8 @@ Changes to musts -> edit the knowledge file (single source); lasting why -> new 
 1. **Layout** - follow the repo layout in `knowledge/stack.md`. Workspaces are declared in the root `package.json`;
    every workspace extends one `tsconfig.base.json` (`strict`, `noUncheckedIndexedAccess`).
 2. **Shared package** - constants and Zod schemas used by API and UI live in `shared`.
-   Policy constants live only in `shared/src/config/policy.ts` (DESIGN.md section 2); never re-declare them.
-3. **Env config** - one `backend/src/config/env.ts` parses `process.env` with Zod at startup and exits on failure.
+   Policy constants live only in `app/shared/src/config/policy.ts` (DESIGN.md section 2); never re-declare them.
+3. **Env config** - one `app/backend/src/config/env.ts` parses `process.env` with Zod at startup and exits on failure.
    Commit `.env.example` with placeholders only (standing rule 4). Code reads config, never `process.env` directly.
 4. **App factory** - `createApp(deps)` in `app.ts` builds and returns the Express app without listening;
    `server.ts` connects the DB, starts the jobs and listens. Tests import `createApp` only.

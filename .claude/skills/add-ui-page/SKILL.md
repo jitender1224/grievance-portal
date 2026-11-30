@@ -1,7 +1,7 @@
 ---
 name: add-ui-page
 description: >-
-  Add or change a React page or shared component in frontend/ that is accessible (WCAG 2.1 AA), translated (EN + HI), role-guarded and backed by the API client. Use when adding a screen, form, table, dialog or route for citizens, officers or admins, or changing an existing one.
+  Add or change a React page or shared component in app/frontend/ that is accessible (WCAG 2.1 AA), translated (EN + HI), role-guarded and backed by the API client. Use when adding a screen, form, table, dialog or route for citizens, officers or admins, or changing an existing one.
 knowledge:
   - knowledge/workflow.md
   - knowledge/execution.md

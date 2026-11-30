@@ -2,8 +2,8 @@ import { isAbsolute, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
-/** Repository root (backend/src/config -> ../../..): uploads must never live inside it (F3). */
-const REPO_ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
+/** Repository root (app/backend/src/config -> ../../../.., ADR-0007): uploads must never live inside it (F3). */
+const REPO_ROOT = resolve(fileURLToPath(new URL('../../../..', import.meta.url)));
 
 const uploadDirSchema = z
   .string({ error: 'UPLOAD_DIR is required' })

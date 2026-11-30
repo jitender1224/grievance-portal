@@ -1,5 +1,7 @@
 # Plan 04 - Slice 4: React frontend (citizen / officer / admin) + demo seed
 
+> Paths in this plan predate ADR-0007: application code now lives under `app/` (e.g. `app/backend/`, `app/frontend/`, `app/shared/`).
+
 Status: **in progress** (2026-11-30). Gates J1-J8 frozen as recommended (user: write both skills, random seed passwords printed once, unit + axe + Playwright, accept the rest).
 
 Implementation notes (deviations, none weakening a rule):

@@ -31,11 +31,12 @@ route-task -> resolve-skills (needed-vs-have matrix) -> plan-feature -> grill-me
 |---|---|---|---|
 | 0. Setup | `faf7c9d` | Skills catalog, knowledge files, DESIGN.md frozen via grill-me (lifecycle, append-only audit, reference IDs, routing) | write-a-skill, grill-me |
 | 1. Auth + platform (plan 01) | `9cfd53c` | Express 5 app factory, fixed middleware chain, argon2id, cookie JWT + refresh rotation, lockout, OTP, RBAC; 97 tests. Gate P2 amended mid-implementation by the conflict check (session row checked on every request) | scaffold-backend, add-api-module, add-test |
-| Layout refactor | `1e38ba6` | Moved to `backend/`, `shared/` (ADR-0004) | - |
+| Layout refactor | `1e38ba6` | Moved to top-level `backend/`, `shared/` (ADR-0004) | - |
 | 2. Lifecycle (plan 02) | `d0667b5` | Reference IDs, routing, state machine, notes, hash-chained events, auto-close job, DB-role and verify scripts; 17 gates; 180 new tests; live curl walkthrough | plan-feature, grill-me, add-api-module, add-test |
 | 3. Attachments + admin (plan 03) | `484289a` | Magic-byte upload pipeline, sandboxed downloads, departments/officers, reassign, `admin_events`, audit query, aggregate metrics; 13 gates, 4 conflicts raised | same + scaffold-backend |
 | 4. Frontend + seed (plan 04) | `1b0af61` | **Skill GAP closed first**: wrote `knowledge/frontend.md`, `scaffold-frontend`, `add-ui-page`. React/Vite app for 3 personas, EN/HI, WCAG 2.1 AA, DPDP consent, GIGW footer, demo seed; Vitest + axe + Playwright in Chrome | write-a-skill, scaffold-frontend, add-ui-page, add-test |
-| 5. Security audit | this change | Wrote the `security-audit` skill, ran it plus a repo-wide review-work, fixed 5 findings, wrote these docs | security-audit, review-work, fix-feature, add-test |
+| 5. Security audit | `9cd49a7` | Wrote the `security-audit` skill, ran it plus a repo-wide review-work, fixed 5 findings, wrote these docs | security-audit, review-work, fix-feature, add-test |
+| Layout refactor | this change | All code and build config moved into `app/`; the root keeps only the AI workflow and the docs (ADR-0007) | - |
 
 Plan 01 predates the session that wrote this file; its row is taken from the commit, `plans/01-auth-security.md` and its
 implementation notes.

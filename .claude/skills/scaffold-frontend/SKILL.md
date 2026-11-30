@@ -20,7 +20,7 @@ Read every path in frontmatter `knowledge:` first. Obey `rules:`.
 Changes to musts -> edit the knowledge file (single source); lasting why -> new ADR.
 
 ## Process
-1. **Workspace** - `frontend/` is an npm workspace (ADR-0004) extending `tsconfig.base.json`; import `@grievance/shared`
+1. **Workspace** - `app/frontend/` is an npm workspace (ADR-0007) extending `app/tsconfig.base.json`; import `@grievance/shared`
    for schemas, types and policy constants, never re-declare them.
 2. **Toolchain** - exact-pinned versions at least two weeks old; root scripts for dev, build, typecheck, lint and test include
    the frontend; record new commands in `knowledge/stack.md`.
@@ -28,7 +28,7 @@ Changes to musts -> edit the knowledge file (single source); lasting why -> new 
    (skip link, landmarks, GIGW header/footer, live region, focus to `<h1>` on navigation).
 4. **API client** - implement the client musts in `knowledge/frontend.md` once; pages never call `fetch` directly.
 5. **i18n** - set up i18next with `en`/`hi` resources, a `lang` cookie and `<html lang>`; add the key-parity test.
-6. **Lint** - jsx-a11y, react-hooks and i18next `no-literal-string` for `frontend/src`.
+6. **Lint** - jsx-a11y, react-hooks and i18next `no-literal-string` for `app/frontend/src`.
 7. **Tests** - Vitest + jsdom + Testing Library + `vitest-axe`; Playwright with `channel: 'chrome'` + `@axe-core/playwright`.
 8. Close with `review-work` -> `verify-feature` (build size against the budget).
 

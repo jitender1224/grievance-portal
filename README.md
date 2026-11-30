@@ -6,16 +6,20 @@ GIGW 3.0 pages.
 
 | Part | Stack |
 |---|---|
-| `backend/` | Node.js 20, Express 5, TypeScript, MongoDB 8 (Mongoose), argon2id, pino |
-| `frontend/` | React 19, Vite 8, react-router 7, i18next (EN/HI), plain CSS |
-| `shared/` | Zod schemas, types, policy constants (`shared/src/config/policy.ts`) used by both |
+| `app/backend/` | Node.js 20, Express 5, TypeScript, MongoDB 8 (Mongoose), argon2id, pino |
+| `app/frontend/` | React 19, Vite 8, react-router 7, i18next (EN/HI), plain CSS |
+| `app/shared/` | Zod schemas, types, policy constants (`app/shared/src/config/policy.ts`) used by both |
+
+**Repository layout (ADR-0007):** all application code and its build/run config live in **`app/`**. The root holds only the
+AI workflow (`CLAUDE.md`, `AGENTS.md`, `.claude/`, `knowledge/`, `plans/`, `docs/adr/`, `scripts/validate-skills.mjs`,
+`AI_NOTES.md`, `USAGE.md`, `EXERCISE.md`) and the project docs. **Run every `npm` command inside `app/`.**
 
 More documentation: [`SECURITY.md`](SECURITY.md) (attack scenarios -> defences), [`AI_NOTES.md`](AI_NOTES.md) (how this was
 built with Claude Code), [`DESIGN.md`](DESIGN.md) (frozen design), `docs/adr/` (decisions), `plans/` (one plan per slice).
 
 ## 1. Prerequisites
 
-- **Node.js 20.19 or newer in the 20.x line** (`.nvmrc` says `20`; Vite 8 needs >= 20.19). With nvm: `nvm install && nvm use`.
+- **Node.js 20.19 or newer in the 20.x line** (`app/.nvmrc` says `20`; Vite 8 needs >= 20.19). With nvm, inside `app/`: `nvm install && nvm use`.
 - **MongoDB 8 as a replica set** (transactions are required). Easiest: Docker with Compose v2.
 - **OpenSSL** (self-signed dev certificate), **git**.
 - For the browser tests only: **Google Chrome**. The tests use your installed Chrome, and `mongod` (from
@@ -24,14 +28,14 @@ built with Claude Code), [`DESIGN.md`](DESIGN.md) (frozen design), `docs/adr/` (
 ## 2. Fresh-machine setup
 
 ```bash
-git clone <repo-url> grievance-portal && cd grievance-portal
-nvm install && nvm use                 # Node 20.x
+git clone <repo-url> grievance-portal && cd grievance-portal/app   # everything below runs inside app/
+nvm install && nvm use                 # Node 20.x (reads app/.nvmrc)
 npm ci                                 # installs all three workspaces
 
 docker compose up -d                   # MongoDB 8.0.4, single-node replica set rs0 on 127.0.0.1:27017
-npm run dev:cert -w backend            # self-signed cert in backend/certs/ (Secure cookies need HTTPS, even locally)
+npm run dev:cert -w backend            # self-signed cert in app/backend/certs/ (Secure cookies need HTTPS, even locally)
 
-cp .env.example backend/.env           # then edit backend/.env - see section 3
+cp .env.example backend/.env           # then edit app/backend/.env - see section 3
 mkdir -p ~/grievance-uploads           # and set UPLOAD_DIR to its absolute path
 
 npm run seed                           # demo data + test logins (section 4) - copy the passwords it prints
@@ -52,7 +56,7 @@ to start without one.
 
 ## 3. Environment variables
 
-Backend (`backend/.env`, parsed and validated at startup by `backend/src/config/env.ts`; a bad value stops the server):
+Backend (`app/backend/.env`, parsed and validated at startup by `app/backend/src/config/env.ts`; a bad value stops the server):
 
 | Variable | Required | Example / default | Notes |
 |---|---|---|---|
@@ -68,16 +72,16 @@ Backend (`backend/.env`, parsed and validated at startup by `backend/src/config/
 | `DEV_OTP_ENDPOINT` | no | `false` | `true` (development only) exposes `GET /api/dev/otp?mobile=...`, so you can register and reset passwords without SMS |
 | `LOG_LEVEL` | no | `info` | pino level |
 | `HTTPS_KEY_PATH` / `HTTPS_CERT_PATH` | dev | `certs/localhost-key.pem` / `certs/localhost.pem` | without them the API serves plain HTTP (put a TLS proxy in front) |
-| `UPLOAD_DIR` | yes | `/home/you/grievance-uploads` | absolute, outside the repo and any `public`/`static` folder |
+| `UPLOAD_DIR` | yes | `/home/you/grievance-uploads` | absolute, outside the repository (the whole repo, not just `app/`) and any `public`/`static` folder |
 
-Frontend (optional). `VITE_*` values can go in `frontend/.env`; the others are read from the shell environment by
-`frontend/vite.config.ts`:
+Frontend (optional). `VITE_*` values can go in `app/frontend/.env`; the others are read from the shell environment by
+`app/frontend/vite.config.ts`:
 
 | Variable | Default | Notes |
 |---|---|---|
 | `VITE_ORG_NAME_EN` / `VITE_ORG_NAME_HI` | `[Municipal Body]` / `[नगर निकाय]` | official body name in the GIGW header |
 | `API_TARGET` | `https://localhost:8443` | where the dev/preview server proxies `/api` |
-| `WEB_PORT`, `WEB_HTTPS_KEY`, `WEB_HTTPS_CERT` | `5173`, `backend/certs/*` | dev/preview server port and certificate |
+| `WEB_PORT`, `WEB_HTTPS_KEY`, `WEB_HTTPS_CERT` | `5173`, `app/backend/certs/*` | dev/preview server port and certificate |
 
 ## 4. Seed data and test logins
 
@@ -114,6 +118,8 @@ Other local scripts: `npm run seed:catalog`, `seed:officer`, `seed:admin`, `db:r
 
 ## 5. Tests and checks
 
+Run these inside `app/` (except `validate-skills`, which runs from the repo root).
+
 | Command | What it runs |
 |---|---|
 | `npm test` | backend (Vitest + Supertest on an in-memory replica set) and frontend (Vitest + Testing Library + axe) |
@@ -121,7 +127,7 @@ Other local scripts: `npm run seed:catalog`, `seed:officer`, `seed:admin`, `db:r
 | `npm run e2e` | Playwright in your installed Chrome at 360 px: persona journeys, keyboard only, axe including contrast, EN + HI, stored XSS, CSP. It starts its own isolated stack (memory DB, seed, API, production build) |
 | `npm run lint` | ESLint, including jsx-a11y, react-hooks, no hard-coded UI strings, no web storage |
 | `npm run typecheck` / `npm run build` | strict TypeScript in all workspaces / production builds |
-| `node scripts/validate-skills.mjs` | skills catalog: frontmatter and links |
+| `node scripts/validate-skills.mjs` (repo root) | skills catalog: frontmatter and links |
 | `npm run verify:events` | recomputes the complaint and admin hash chains in your local DB |
 
 The security audit procedure (11 attack scenarios) is the `security-audit` skill; results are in `SECURITY.md`.

@@ -23,7 +23,8 @@ Changes to musts -> edit the knowledge file (single source); lasting why -> new 
 ## Process
 1. **Scope** - read-only audit of the working tree and git history. Write no app code, change no data, commit nothing.
    Live checks run only against a local, throwaway stack (standing rule 3); never type real credentials.
-2. **Run the evidence** for each vector below, from the repo root (in zsh, word-split variables in loops with `${=var}`). Test files are `backend/test/*` and `frontend/{test,e2e}/*`.
+2. **Run the evidence** for each vector below from the `app/` directory (ADR-0007); paths below are relative to `app/`
+   (in zsh, word-split variables in loops with `${=var}`). Test files are `backend/test/*` and `frontend/{test,e2e}/*`.
    A vector passes only when **every** listed check passes; a check whose test or command does not exist is a **GAP**, never a pass.
 
    | # | Vector (rules) | Evidence | Pass when |

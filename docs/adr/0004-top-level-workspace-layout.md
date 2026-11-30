@@ -1,6 +1,6 @@
 # ADR-0004: Top-level backend / frontend / shared layout
 
-- Status: accepted (2026-11-30)
+- Status: accepted (2026-11-30); superseded by ADR-0007 (everything now lives under `app/`)
 - Context: Plan 01 used the `apps/api` + `packages/shared` monorepo convention. The team wants each part of the code
   in its own top-level folder, so the tree is obvious to read.
 - Decision: npm workspaces at the repo root:

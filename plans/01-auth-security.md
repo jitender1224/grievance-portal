@@ -2,7 +2,7 @@
 
 Status: **implemented** (2026-11-30) - 97 tests green, reviewed and verified live. Gates P1-P9 frozen via grill-me; P2 amended during implementation (see the P2 row).
 
-> Paths in this plan predate ADR-0004: `apps/api` is now `backend/`, `packages/shared` is now `shared/`.
+> Paths in this plan predate ADR-0004 and ADR-0007: `apps/api` is now `app/backend/`, `packages/shared` is now `app/shared/`.
 
 Implementation notes (deviations from the touch list, none weakening a rule):
 - The access **cookie** lives as long as the refresh token; the JWT inside it still expires after 15 min. This keeps the CSRF

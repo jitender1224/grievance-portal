@@ -1,5 +1,7 @@
 # Plan 03 - Slice 3: Secure attachments + admin console API
 
+> Paths in this plan predate ADR-0007: application code now lives under `app/` (e.g. `app/backend/`, `app/frontend/`, `app/shared/`).
+
 Status: **implemented** (2026-11-30). 332 tests green (97 + 180 + 55 new), reviewed and verified live. Gates H1-H13 frozen as
 recommended (user answers: aggregate-only metrics, DESIGN-compatible attachment route with 1 file, one-time temporary officer
 password, accept the rest).

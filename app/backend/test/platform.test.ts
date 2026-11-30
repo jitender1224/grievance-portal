@@ -197,6 +197,9 @@ describe('platform: config (fail fast)', () => {
     expect(() => loadConfig({ ...base, UPLOAD_DIR: '/srv/app/static' })).toThrow(/UPLOAD_DIR/);
     const repoUploads = new URL('../uploads', import.meta.url).pathname;
     expect(() => loadConfig({ ...base, UPLOAD_DIR: repoUploads })).toThrow(/UPLOAD_DIR/);
+    // The repository root is above app/ (ADR-0007): a folder next to app/ is still inside the repo.
+    const besideApp = new URL('../../../uploads', import.meta.url).pathname;
+    expect(() => loadConfig({ ...base, UPLOAD_DIR: besideApp })).toThrow(/UPLOAD_DIR/);
   });
 
   it('refuses short secrets and a wildcard CORS origin', () => {

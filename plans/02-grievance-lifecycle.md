@@ -1,5 +1,7 @@
 # Plan 02 - Slice 2: Grievance lifecycle
 
+> Paths in this plan predate ADR-0007: application code now lives under `app/` (e.g. `app/backend/`, `app/frontend/`, `app/shared/`).
+
 Status: **implemented** (2026-11-30). 277 tests green (97 existing + 180 new), reviewed and verified live. Gates G1-G17
 frozen as recommended (the user accepted all recommendations). Cross-scope access returns **404** (C1, C2): the user confirmed
 this when asked, although the request had said 403.

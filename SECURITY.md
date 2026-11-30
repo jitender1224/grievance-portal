@@ -6,16 +6,16 @@ each one. Rule ids (A1, S2, C1, F1, P4 ...) refer to `knowledge/standing-rules.m
 
 ## Request pipeline (every API request)
 
-Order is fixed in `backend/src/app.ts` (`createApp`):
+Order is fixed in `app/backend/src/app.ts` (`createApp`):
 
 ```
 requestId -> pino-http (masked URL) -> securityHeaders (helmet + CSP) -> corsAllowList -> express.json (100 kb)
 -> cookieParser -> rejectOperatorKeys -> global rate limit -> originCheck -> CSRF protect -> routes -> 404 -> errorHandler
 ```
 
-Per route (e.g. `backend/src/modules/complaints/complaint.routes.ts`):
+Per route (e.g. `app/backend/src/modules/complaints/complaint.routes.ts`):
 `requireAuth` -> `requireRole(...)` -> per-user `limiter` -> [`optionalSingleUpload` -> `rejectOperatorKeys`] ->
-`validateParams` / `validateQuery` / `validateBody` (strict Zod from `shared/src/schemas/*`) -> controller -> service -> repository.
+`validateParams` / `validateQuery` / `validateBody` (strict Zod from `app/shared/src/schemas/*`) -> controller -> service -> repository.
 Ownership and department scope are applied **inside the repository query**, never after fetching.
 
 ## Audit result (2026-11-30)
@@ -39,22 +39,22 @@ Full suite at the time of the audit: 338 backend + 44 frontend tests and 18 Play
 ### Findings fixed in this audit
 1. **Event-loop DoS through log masking (high).** `maskDeep` (pino `formatters.log`) walked every log object, including the raw
    `req`/`res` objects that pino-http passes and an upload's `req.file.buffer`. A 5 MB upload cost ~13 s of CPU (10 s of it GC)
-   and blocked the server. Fix: `backend/src/lib/mask.ts` masks plain data only, summarises binary data
+   and blocked the server. Fix: `app/backend/src/lib/mask.ts` masks plain data only, summarises binary data
    (`[binary N bytes]`) and leaves class instances to pino's serializers. Tests: `logging.test.ts`; `attachments.test.ts`
    (5 MB accepted in under 5 s).
 2. **No CSP on the web app (medium).** The API had a strict CSP, but the React page had none. Fix: build-time CSP meta tag
-   (`frontend/vite.config.ts`, `productionCsp`). Test: `e2e/xss.spec.ts` checks the policy and that an injected inline script
+   (`app/frontend/vite.config.ts`, `productionCsp`). Test: `e2e/xss.spec.ts` checks the policy and that an injected inline script
    does not run.
-3. **Stored-XSS evidence missing (gap).** Added `frontend/test/xss.test.tsx` and `frontend/e2e/xss.spec.ts`.
+3. **Stored-XSS evidence missing (gap).** Added `app/frontend/test/xss.test.tsx` and `app/frontend/e2e/xss.spec.ts`.
 4. **RFC 5987 download name (low).** `'`, `(`, `)` and `*` were not percent-encoded in `filename*=UTF-8''...`; a `'` could
    corrupt the header. Fix: `rfc5987()` in `complaint.controller.ts`; test in `attachments.test.ts`.
 5. **Open-redirect guard (low).** `?next=/\evil.example` passed the `//` check (browsers treat `\` as `/`). Fix: `safeNext()` in
-   `frontend/src/pages/public/Login.tsx`; tests in `login.test.tsx`.
+   `app/frontend/src/pages/public/Login.tsx`; tests in `login.test.tsx`.
 
 ## Scenario map
 
 ### 1. IDOR on complaints and files (C1, F4)
-- **Scope in the query:** `scopeFilter(auth)` (`backend/src/middleware/auth.ts`) turns the verified session into
+- **Scope in the query:** `scopeFilter(auth)` (`app/backend/src/middleware/auth.ts`) turns the verified session into
   `{citizenId}` or `{departmentId}`. `complaintRepository.findScoped()` and `list()` merge it into the MongoDB filter, so
   another user's complaint is a plain **404** (indistinguishable from a missing one; the user chose 404 over 403 in plan 02).
 - **Files:** `GET /api/complaints/:referenceId/attachments/:attachmentId` first loads the complaint with scope, then
@@ -74,12 +74,12 @@ Full suite at the time of the audit: 338 backend + 44 frontend tests and 18 Play
 - Admin endpoints (`/api/admin/*`) are `requireRole('ADMIN')` at router level; non-admin routes on admin data do not exist.
 
 ### 3. State-machine bypass (DESIGN.md section 1)
-- **One table:** `shared/src/lifecycle/transitions.ts` (`TRANSITIONS`, `findTransition`). Anything not listed is
+- **One table:** `app/shared/src/lifecycle/transitions.ts` (`TRANSITIONS`, `findTransition`). Anything not listed is
   `409 INVALID_TRANSITION`.
 - **Guards** in `complaint.service.ts`: only the assigned officer resolves or rejects an `IN_PROGRESS` complaint (G10);
   pushback needs `pushbackCount < MAX_PUSHBACKS` and `now < autoCloseAt`; reassignment to the same department only with
   `RELEASE_OFFICER`.
-- **Mandatory notes:** `actionSchemas` in `shared/src/schemas/complaint.ts` (strict; note 10-1000 chars on every officer action
+- **Mandatory notes:** `actionSchemas` in `app/shared/src/schemas/complaint.ts` (strict; note 10-1000 chars on every officer action
   and on pushback). Unknown fields such as `status` give 400.
 - **No lost updates:** `complaintRepository.applyTransition()` updates only `{_id, status: from, version}` inside the same
   transaction as the event append; a concurrent change gives `409 CONFLICT`. Auto-close uses the same conditional update.
@@ -89,40 +89,40 @@ Full suite at the time of the audit: 338 backend + 44 frontend tests and 18 Play
   hash chain is checked by `npm run verify:events`.
 
 ### 4. Disguised uploads, e.g. `.html` renamed `.pdf` (F1-F4)
-- **Size at the parser (F2):** `optionalSingleUpload` (`backend/src/middleware/upload.ts`): multer memory storage,
+- **Size at the parser (F2):** `optionalSingleUpload` (`app/backend/src/middleware/upload.ts`): multer memory storage,
   `fileSize` 5 MB, `files` 1, field/part limits; over the limit is 413 before buffering completes.
-- **Type from bytes (F1):** `inspectUpload()` (`backend/src/modules/attachments/file-inspect.ts`) uses `file-type` on the
+- **Type from bytes (F1):** `inspectUpload()` (`app/backend/src/modules/attachments/file-inspect.ts`) uses `file-type` on the
   content; only `application/pdf`, `image/jpeg`, `image/png`. The filename and client `Content-Type` are ignored. HTML, SVG,
   JavaScript, EXE, ZIP, empty and truncated files are `400 UNSUPPORTED_FILE_TYPE`, with nothing stored.
 - **Sanitising:** JPEG/PNG are re-encoded with sharp (EXIF/GPS removed); the display name is reduced to its last segment without
   control characters (`sanitizeFilename`).
 - **Storage (F3):** `LocalDiskStorage` writes `UPLOAD_DIR/ab/cd/<uuid>` with mode 0600; `UPLOAD_DIR` must be absolute and
-  outside the repo and any `public`/`static`/`www` folder (`backend/src/config/env.ts`).
+  outside the repo and any `public`/`static`/`www` folder (`app/backend/src/config/env.ts`).
 - **Download (F4):** `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`,
   `Content-Security-Policy: sandbox`. A PDF that also contains HTML (a polyglot) is only ever downloaded and sandboxed.
 
 ### 5. NoSQL injection (S1, S2)
-- `rejectOperatorKeys` (`backend/src/middleware/sanitize.ts`) rejects `$`-prefixed, dotted and prototype keys in body and query
+- `rejectOperatorKeys` (`app/backend/src/middleware/sanitize.ts`) rejects `$`-prefixed, dotted and prototype keys in body and query
   with 400, globally and again after multipart parsing.
 - Every input goes through a **strict** Zod schema (`z.strictObject`; `validateBody`/`validateQuery`/`validateParams`):
   `loginSchema`, `registerSchema`, `createComplaintSchema`, `actionSchemas`, `listComplaintsQuerySchema`, `auditQuerySchema`,
-  `metricsQuerySchema`, `createOfficerSchema`, ... in `shared/src/schemas/`.
-- Mongoose runs with `strictQuery` and `sanitizeFilter` (`backend/src/lib/db.ts`). Server-built operators are wrapped one by one
+  `metricsQuerySchema`, `createOfficerSchema`, ... in `app/shared/src/schemas/`.
+- Mongoose runs with `strictQuery` and `sanitizeFilter` (`app/backend/src/lib/db.ts`). Server-built operators are wrapped one by one
   in `mongoose.trusted()`; every call site wraps server-built or Zod-parsed values only (reviewed one by one in this audit).
 
 ### 6. Brute force (A4)
-- `MAX_LOGIN_ATTEMPTS = 5` (`shared/src/config/policy.ts`). `userRepository.reserveLoginAttempt()` increments atomically
+- `MAX_LOGIN_ATTEMPTS = 5` (`app/shared/src/config/policy.ts`). `userRepository.reserveLoginAttempt()` increments atomically
   before the password is checked, so parallel guesses cannot exceed the limit. At the limit `lockedUntil = now + 15 min`; while
   locked the password is not even checked, so the **6th attempt is refused even with the correct password**.
 - Same `401 INVALID_CREDENTIALS` and a dummy argon2 verify for an unknown mobile, a wrong password, a locked or a deactivated
   account: there is no enumeration through login.
-- Rate limits (`backend/src/config/rate-limits.ts`): login 20/15 min per IP and 10/15 min per mobile (HMAC-keyed), on top of
-  the global limit. Passwords are argon2id (`backend/src/modules/auth/password.ts`) and checked against a breached list.
+- Rate limits (`app/backend/src/config/rate-limits.ts`): login 20/15 min per IP and 10/15 min per mobile (HMAC-keyed), on top of
+  the global limit. Passwords are argon2id (`app/backend/src/modules/auth/password.ts`) and checked against a breached list.
 
 ### 7. XSS (S3, S4)
 - React escapes all text; the frontend has no `dangerouslySetInnerHTML`, `innerHTML`, `insertAdjacentHTML` or `eval` (grep in
   the audit).
-- **Production CSP** (`frontend/vite.config.ts`, `productionCsp`): `default-src 'self'; script-src 'self'; style-src 'self';
+- **Production CSP** (`app/frontend/vite.config.ts`, `productionCsp`): `default-src 'self'; script-src 'self'; style-src 'self';
   object-src 'none'; base-uri 'self'; form-action 'self'`, with no `unsafe-inline`/`unsafe-eval`. The build has no inline
   scripts.
 - **API CSP** (`securityHeaders`): `default-src 'none'; frame-ancestors 'none'`; JSON responses with `nosniff`.
@@ -131,17 +131,17 @@ Full suite at the time of the audit: 338 backend + 44 frontend tests and 18 Play
 
 ### 8. Token storage (A2, A3)
 - Access JWT (15 min) in `__Host-access` and refresh token in `__Secure-refresh` (path `/api/auth`), both `HttpOnly; Secure;
-  SameSite=Strict` (`backend/src/modules/auth/cookies.ts`). Responses never contain tokens.
+  SameSite=Strict` (`app/backend/src/modules/auth/cookies.ts`). Responses never contain tokens.
 - Refresh tokens rotate on every use; reuse of an old token revokes the whole family (`token.service.ts`, `auth.repository.ts`).
   Logout and admin changes invalidate the access JWT immediately (session row check on every request).
-- CSRF: signed double-submit (`csrf-csrf`, `backend/src/middleware/csrf.ts`) bound to the session, plus an Origin/Referer check
+- CSRF: signed double-submit (`csrf-csrf`, `app/backend/src/middleware/csrf.ts`) bound to the session, plus an Origin/Referer check
   (`originCheck`) on every unsafe method.
-- Frontend: `frontend/src/api/client.ts` uses `credentials: 'include'` and never reads tokens; ESLint forbids
+- Frontend: `app/frontend/src/api/client.ts` uses `credentials: 'include'` and never reads tokens; ESLint forbids
   `localStorage`/`sessionStorage` (A2); the language choice uses a cookie. Chrome test: web storage is empty after use.
 
 ### 9. Secrets in git history (standing rule 4)
 - `.gitignore` excludes `.env`, `.env.*` (except `.env.example`), `certs/`, `uploads/`, logs and build output.
-- Configuration is read only through `loadConfig()` (`backend/src/config/env.ts`; ESLint bans `process.env` elsewhere), which
+- Configuration is read only through `loadConfig()` (`app/backend/src/config/env.ts`; ESLint bans `process.env` elsewhere), which
   requires secrets of at least 32 characters; `.env.example` holds placeholders only.
 - Seed scripts take passwords from a hidden prompt or generate them, never from arguments or files; demo passwords are printed
   once and stored nowhere.
@@ -150,7 +150,7 @@ Full suite at the time of the audit: 338 backend + 44 frontend tests and 18 Play
   `isLocalMongo('mongodb://user:pw@127.0.0.1...')` unit test).
 
 ### 10. PII in logs (P4)
-- `createLogger()` (`backend/src/lib/logger.ts`): pino `redact` for passwords, OTP codes, tokens, cookies, authorization and
+- `createLogger()` (`app/backend/src/lib/logger.ts`): pino `redact` for passwords, OTP codes, tokens, cookies, authorization and
   all request/response headers; `formatters.log` -> `maskDeep()` masks Indian mobiles in plain data; `logMethod` masks message
   strings; the pino-http request serializer keeps only id, method and the masked URL.
 - Services log ids and codes only - never complaint text, names or notes (`complaint_created` logs the reference ID).
@@ -164,7 +164,7 @@ Full suite at the time of the audit: 338 backend + 44 frontend tests and 18 Play
 - `errorHandler()`: generic, localised messages with a request id; stack traces only in server logs (S9).
 
 ## Residual risks and assumptions
-- **Static hosting must add headers:** `frame-ancestors` cannot be set from a meta tag, so the host serving `frontend/dist`
+- **Static hosting must add headers:** `frame-ancestors` cannot be set from a meta tag, so the host serving `app/frontend/dist`
   must send `Content-Security-Policy: frame-ancestors 'none'` and `X-Content-Type-Options: nosniff`.
 - **Layer 3 of append-only** (the `grievanceApp` role) is enforced only once ops creates the app DB user with that role; the
   local docker compose runs without auth.

@@ -1,6 +1,6 @@
 # Frontend conventions (single source)
 
-Applies to `frontend/` (ADR-0004). Stack: Vite + React + TypeScript strict, react-router, i18next. Plan 04 gates J1-J8.
+Applies to `app/frontend/` (ADR-0007). Stack: Vite + React + TypeScript strict, react-router, i18next. Plan 04 gates J1-J8.
 
 ## Structure
 - `src/api/` - one `client.ts` (fetch wrapper) + one file per backend module; types come from `@grievance/shared`.

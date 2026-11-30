@@ -1,7 +1,7 @@
 ---
 name: add-api-module
 description: >-
-  Add or extend an Express API module (model, repository, service, controller, Zod schemas, routes) with authn, role and ownership/department checks. Use when adding an API resource or endpoint, or changing one, in backend/.
+  Add or extend an Express API module (model, repository, service, controller, Zod schemas, routes) with authn, role and ownership/department checks. Use when adding an API resource or endpoint, or changing one, in app/backend/.
 knowledge:
   - knowledge/workflow.md
   - knowledge/execution.md
@@ -22,7 +22,7 @@ Changes to musts -> edit the knowledge file (single source); lasting why -> new 
 ## Process
 1. **Reference** - open the reference slice named in `knowledge/stack.md` and mirror its file names and layering.
    If none exists yet, this module becomes the reference: say so in the plan and update `stack.md` when it is done.
-2. **Files** in `backend/src/modules/<name>/`, created in this order:
+2. **Files** in `app/backend/src/modules/<name>/`, created in this order:
    `<name>.model.ts` -> `<name>.repository.ts` -> `<name>.service.ts` -> `<name>.schemas.ts` ->
    `<name>.controller.ts` -> `<name>.routes.ts` -> register in the app router -> `<name>.test.ts`.
    Schemas shared with the UI go to `shared` instead and are imported here.
