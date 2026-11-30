@@ -11,16 +11,16 @@ Non-negotiable. Changing anything here needs an ADR in `docs/adr/`.
   rate limiting, NoSQL operator stripping, generic error handler. Details: `standing-rules.md` S1-S9.
 - **Password hashing**: argon2id (preferred) or bcrypt. Nothing else.
 - **i18n**: English + Hindi from day one; no hard-coded UI strings.
-- **Repo layout**: npm workspaces - `apps/api` (Express backend), `apps/web` (React/Vite, later),
-  `packages/shared` (Zod schemas, types, `src/config/policy.ts` policy constants).
-- **Reference slice** (clone this for any new feature): `apps/api/src/modules/auth`
-  (model -> `*.repository.ts` -> `*.service.ts` -> `*.controller.ts` -> `*.routes.ts`, schemas in `packages/shared`,
-  tests in `apps/api/test/`), following the `add-api-module` skill.
+- **Repo layout** (ADR-0004): npm workspaces at top level - `backend` (Express backend), `frontend` (React/Vite - created when the UI slice starts),
+  `shared` (Zod schemas, types, `src/config/policy.ts` policy constants).
+- **Reference slice** (clone this for any new feature): `backend/src/modules/auth`
+  (model -> `*.repository.ts` -> `*.service.ts` -> `*.controller.ts` -> `*.routes.ts`, schemas in `shared`,
+  tests in `backend/test/`), following the `add-api-module` skill.
 - Layering rule: route -> Zod validate -> authn/authz middleware -> controller -> service -> repository (Mongoose).
   No DB calls in controllers; ownership/department checks happen in the service/repository query, not only in UI.
 - **Commands** (repo root): `npm test` · `npm run lint` · `npm run typecheck` · `npm run build` · `npm run dev`
   - Local DB: `docker compose up -d` (MongoDB 8.0.4, single-node replica set `rs0`, bound to 127.0.0.1)
-  - Dev TLS: `npm run dev:cert -w apps/api`, then copy `.env.example` to `apps/api/.env`
+  - Dev TLS: `npm run dev:cert -w backend`, then copy `.env.example` to `backend/.env`
   - First admin (local only): `npm run seed:admin -- --mobile <n> --name "<name>" [--dry-run]`
   - Tests use an in-memory replica set (`mongodb-memory-server`; uses `/usr/bin/mongod` when present)
 - Pinned tooling: TypeScript 6.0.3 (typescript-eslint does not support 7.x yet), Express 5.3.0, Mongoose 9.13.1, Zod 4.6.7, Vitest 5.1.2.

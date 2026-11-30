@@ -22,8 +22,8 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/api/src/**/*.ts'],
-    ignores: ['apps/api/src/config/env.ts', 'apps/api/src/server.ts'],
+    files: ['backend/src/**/*.ts'],
+    ignores: ['backend/src/config/env.ts', 'backend/src/server.ts'],
     rules: {
       'no-restricted-properties': ['error', { object: 'process', property: 'env', message: 'Read config from loadConfig() (scaffold-backend step 3).' }],
       'no-console': 'error',

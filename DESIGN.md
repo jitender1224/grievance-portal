@@ -44,7 +44,7 @@ Stack and non-negotiable rules: `knowledge/stack.md`, `knowledge/standing-rules.
 
 ## 2. Auto-close policy
 
-- **Config, single source:** `packages/shared/src/config/policy.ts` (ADR-0003)
+- **Config, single source:** `shared/src/config/policy.ts` (ADR-0003)
   ```ts
   export const MAX_PUSHBACKS = 1;
   export const AUTO_CLOSE_DAYS = 7;

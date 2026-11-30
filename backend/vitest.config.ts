@@ -4,7 +4,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   resolve: {
     alias: {
-      '@grievance/shared': fileURLToPath(new URL('../../packages/shared/src/index.ts', import.meta.url)),
+      '@grievance/shared': fileURLToPath(new URL('../shared/src/index.ts', import.meta.url)),
     },
   },
   test: {

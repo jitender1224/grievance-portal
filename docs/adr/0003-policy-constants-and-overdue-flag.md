@@ -1,6 +1,6 @@
 # ADR-0003: Policy constants file and the overdue flag
 
-- Status: accepted (2026-11-30)
+- Status: accepted (2026-11-30); file path superseded by ADR-0004 (now `shared/src/config/policy.ts`)
 - Context: DESIGN.md section 2 placed lifecycle constants in `packages/shared/src/config/lifecycle.ts`.
   Plan 01 asked for `src/config/policy.ts`, holding two more constants: `OVERDUE_DAYS` and `MAX_LOGIN_ATTEMPTS`.
   `OVERDUE_DAYS` risked bringing back SLA escalation, which DESIGN.md section 7 defers.

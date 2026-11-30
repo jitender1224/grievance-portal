@@ -3,19 +3,19 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "packages/shared",
-    "apps/api"
+    "shared",
+    "backend"
   ],
   "engines": {
     "node": ">=20.0.0"
   },
   "scripts": {
-    "dev": "npm run dev -w apps/api",
-    "build": "npm run build -w packages/shared && npm run build -w apps/api",
-    "typecheck": "npm run typecheck -w packages/shared && npm run typecheck -w apps/api",
+    "dev": "npm run dev -w backend",
+    "build": "npm run build -w shared && npm run build -w backend",
+    "typecheck": "npm run typecheck -w shared && npm run typecheck -w backend",
     "lint": "eslint .",
-    "test": "npm run test -w apps/api",
-    "seed:admin": "npm run seed:admin -w apps/api --"
+    "test": "npm run test -w backend",
+    "seed:admin": "npm run seed:admin -w backend --"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

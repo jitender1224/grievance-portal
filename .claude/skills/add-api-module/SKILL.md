@@ -1,7 +1,7 @@
 ---
 name: add-api-module
 description: >-
-  Add or extend an Express API module (model, repository, service, controller, Zod schemas, routes) with authn, role and ownership/department checks. Use when adding an API resource or endpoint, or changing one, in apps/api.
+  Add or extend an Express API module (model, repository, service, controller, Zod schemas, routes) with authn, role and ownership/department checks. Use when adding an API resource or endpoint, or changing one, in backend/.
 knowledge:
   - knowledge/workflow.md
   - knowledge/execution.md
@@ -22,10 +22,10 @@ Changes to musts -> edit the knowledge file (single source); lasting why -> new 
 ## Process
 1. **Reference** - open the reference slice named in `knowledge/stack.md` and mirror its file names and layering.
    If none exists yet, this module becomes the reference: say so in the plan and update `stack.md` when it is done.
-2. **Files** in `apps/api/src/modules/<name>/`, created in this order:
+2. **Files** in `backend/src/modules/<name>/`, created in this order:
    `<name>.model.ts` -> `<name>.repository.ts` -> `<name>.service.ts` -> `<name>.schemas.ts` ->
    `<name>.controller.ts` -> `<name>.routes.ts` -> register in the app router -> `<name>.test.ts`.
-   Schemas shared with the UI go to `packages/shared` instead and are imported here.
+   Schemas shared with the UI go to `shared` instead and are imported here.
 3. **Edge** - every route runs `validate(schema)` on body, query and params (S1) before the controller.
    Controllers only map request -> service call -> response; no Mongoose in controllers.
 4. **Authz on every route** - `requireAuth` then `requireRole(...)`. Role, user id and department come from the

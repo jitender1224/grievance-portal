@@ -1,5 +1,5 @@
 /**
- * Usage: npm run seed:admin -w apps/api -- --mobile <10 digits> --name "<name>" [--dry-run]
+ * Usage: npm run seed:admin -- --mobile <10 digits> --name "<name>" [--dry-run]
  * The password is read from a hidden prompt (or one line of piped stdin) - never from argv, never printed.
  * Refuses any non-local MongoDB host (standing rule 3).
  */
